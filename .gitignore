@@ -1,38 +1,24 @@
-# Django
+# Python
 *.pyc
 __pycache__/
 *.py[cod]
 *$py.class
+*.egg-info/
 db.sqlite3
 db.sqlite3-journal
 /media/
 /staticfiles/
-/static/
-
-# Environment variables
-.env
-.env.*
-venv/
-env/
-ENV/
-
-# Secret test files (NEVER commit keys!)
-test_khalti.py
-
-# IDE
-.vscode/
-.idea/
-*.swp
-
-# OS
-.DS_Store
-Thumbs.db
-
-
-# Environment variables
 .env
 .env.*
 !.env.example
-
-# Secret test files
 test_khalti.py
+venv/
+env/
+ENV/
+.vs/
+**/.vs/
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
