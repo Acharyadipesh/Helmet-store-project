@@ -5,18 +5,14 @@
 
 {% block extra_css %}
 <style>
-    /* ========== PAYMENT METHOD SELECTOR (HORIZONTAL) ========== */
     .payment-methods {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
         gap: 10px;
     }
     @media (max-width: 576px) {
-        .payment-methods {
-            grid-template-columns: 1fr;
-        }
+        .payment-methods { grid-template-columns: 1fr; }
     }
-
     .payment-option {
         cursor: pointer;
         display: block;
@@ -28,7 +24,6 @@
         opacity: 0;
         pointer-events: none;
     }
-
     .payment-card {
         display: flex;
         flex-direction: column;
@@ -55,8 +50,6 @@
         background: #fff9f5;
         box-shadow: 0 8px 22px rgba(255, 107, 53, 0.18);
     }
-
-    /* Small checkmark badge in top-right */
     .payment-check-badge {
         position: absolute;
         top: 8px;
@@ -76,8 +69,6 @@
         background: var(--primary);
         box-shadow: 0 3px 10px rgba(255, 107, 53, 0.5);
     }
-
-    /* Logo area */
     .payment-logo {
         width: 100%;
         height: 44px;
@@ -98,8 +89,6 @@
         object-fit: contain;
         display: block;
     }
-
-    /* Labels below the logo */
     .payment-name {
         font-weight: 700;
         font-size: 0.85rem;
@@ -113,13 +102,10 @@
         line-height: 1.25;
         margin: 0;
     }
-
-    /* COD icon inside logo */
     .cod-icon-lg {
         color: #ff6b35;
         font-size: 1.6rem;
     }
-
     @media (max-width: 576px) {
         .payment-card {
             flex-direction: row;
@@ -130,15 +116,8 @@
             padding: 10px 14px;
             min-height: auto;
         }
-        .payment-logo {
-            width: 90px;
-            min-width: 90px;
-            height: 40px;
-        }
-        .payment-info {
-            flex: 1;
-            text-align: left;
-        }
+        .payment-logo { width: 90px; min-width: 90px; height: 40px; }
+        .payment-info { flex: 1; text-align: left; }
         .payment-name { font-size: 0.92rem; }
         .payment-desc { font-size: 0.72rem; }
     }
@@ -211,7 +190,6 @@
                         <h5 class="fw-bold mb-3">Payment Method</h5>
                         <div class="payment-methods">
 
-                            <!-- ========== Cash on Delivery ========== -->
                             <label class="payment-option">
                                 <input type="radio" name="payment_method" value="cod" checked>
                                 <div class="payment-card">
@@ -226,7 +204,6 @@
                                 </div>
                             </label>
 
-                            <!-- ========== eSewa ========== -->
                             <label class="payment-option">
                                 <input type="radio" name="payment_method" value="esewa">
                                 <div class="payment-card">
@@ -243,7 +220,6 @@
                                 </div>
                             </label>
 
-                            <!-- ========== Khalti ========== -->
                             <label class="payment-option">
                                 <input type="radio" name="payment_method" value="khalti">
                                 <div class="payment-card">
@@ -282,16 +258,16 @@
                 <hr class="border-secondary">
                 <div class="d-flex justify-content-between mb-2">
                     <span class="text-white-50">Subtotal</span>
-                    <span>NRs {{ total }}</span>
+                    <span>NRs {{ subtotal }}</span>
                 </div>
                 <div class="d-flex justify-content-between mb-2">
                     <span class="text-white-50">Shipping</span>
-                    <span>{% if total > 200 %}Free{% else %}NRs 15.00{% endif %}</span>
+                    <span>{% if shipping_cost > 0 %}NRs {{ shipping_cost }}{% else %}Free{% endif %}</span>
                 </div>
                 <hr class="border-secondary">
                 <div class="d-flex justify-content-between">
                     <span class="fw-bold fs-5">Total</span>
-                    <span class="fw-bold fs-5">NRs {{ total }}</span>
+                    <span class="fw-bold fs-5">NRs {{ grand_total }}</span>
                 </div>
             </div>
         </div>

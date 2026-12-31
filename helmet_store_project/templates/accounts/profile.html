@@ -3,77 +3,229 @@
 
 {% block title %}My Profile - HelmetHub{% endblock %}
 
+{% block extra_css %}
+<style>
+    .profile-header {
+        background: linear-gradient(135deg, var(--dark) 0%, #16213e 100%);
+        color: #fff;
+        border-radius: 20px;
+        padding: 28px 30px;
+        margin-bottom: 24px;
+    }
+    .profile-avatar {
+        width: 68px; height: 68px; border-radius: 50%;
+        background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.7rem; font-weight: 800; color: #fff;
+        margin-right: 18px; flex-shrink: 0;
+    }
+    .profile-stat {
+        background: #fff;
+        border-radius: 16px;
+        padding: 18px;
+        text-align: center;
+        box-shadow: 0 6px 22px rgba(0,0,0,0.06);
+    }
+    .profile-stat .num {
+        font-size: 1.6rem; font-weight: 800; color: var(--primary);
+    }
+    .profile-stat .label {
+        font-size: 0.8rem; color: #6c757d; font-weight: 500;
+    }
+    .order-card {
+        background: #fff;
+        border-radius: 16px;
+        padding: 18px 20px;
+        box-shadow: 0 6px 22px rgba(0,0,0,0.06);
+        border-left: 4px solid var(--primary);
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .order-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 28px rgba(0,0,0,0.1);
+    }
+    .order-card.status-cancelled { border-left-color: #dc3545; }
+    .order-card.status-delivered { border-left-color: #198754; }
+    .order-card.status-shipped { border-left-color: #0dcaf0; }
+    .order-card.status-processing { border-left-color: #0d6efd; }
+    .order-card.status-paid { border-left-color: #198754; }
+
+    /* ===== Order item thumbnails ===== */
+    .order-item-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .order-item-row + .order-item-row {
+        margin-top: 8px;
+    }
+    .order-thumb {
+        width: 48px;
+        height: 48px;
+        min-width: 48px;
+        border-radius: 10px;
+        background: #f8f9fa;
+        border: 1.5px solid #e5e7eb;
+        object-fit: contain;
+        padding: 4px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #adb5bd;
+        font-size: 1.1rem;
+    }
+    .order-item-name {
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: var(--dark);
+        line-height: 1.25;
+    }
+    .order-item-qty {
+        font-size: 0.75rem;
+        color: #6c757d;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container py-5">
-    <div class="row">
-        <div class="col-lg-4">
-            <div class="card border-0 rounded-4 shadow-sm mb-4">
-                <div class="card-body text-center p-5">
-                    <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center mb-3" 
-                         style="width: 100px; height: 100px; font-size: 2.5rem; font-weight: 700;">
-                        {{ user.first_name|default:user.username|first|upper }}
-                    </div>
-                    <h4 class="fw-bold mb-1">{{ user.first_name }} {{ user.last_name }}</h4>
-                    <p class="text-muted mb-3">{{ user.email }}</p>
-                    <a href="{% url 'store:wishlist' %}" class="btn btn-outline-primary w-100 mb-2">
-                        <i class="fas fa-heart me-2"></i>My Wishlist
-                    </a>
-                    <a href="{% url 'store:cart_detail' %}" class="btn btn-outline-primary w-100">
-                        <i class="fas fa-shopping-cart me-2"></i>My Cart
-                    </a>
-                </div>
+
+    <!-- Profile Header -->
+    <div class="profile-header d-flex align-items-center flex-wrap gap-3">
+        <div class="profile-avatar">
+            {{ user.first_name|default:user.username|first|upper }}
+        </div>
+        <div class="flex-grow-1">
+            <h3 class="fw-bold mb-1">{{ user.get_full_name|default:user.username }}</h3>
+            <div class="text-white-50 small">
+                <i class="fas fa-envelope me-1"></i>{{ user.email|default:"No email set" }}
+                &nbsp;•&nbsp;
+                <i class="fas fa-calendar me-1"></i>Joined {{ user.date_joined|date:"M d, Y" }}
             </div>
         </div>
-        
-        <div class="col-lg-8">
-            <div class="card border-0 rounded-4 shadow-sm">
-                <div class="card-body p-4">
-                    <h4 class="fw-bold mb-4"><i class="fas fa-box me-2"></i>My Orders</h4>
-                    
-                    {% if orders %}
-                    <div class="table-responsive">
-                        <table class="table">
-                            <thead>
-                                <tr>
-                                    <th>Order ID</th>
-                                    <th>Date</th>
-                                    <th>Total</th>
-                                    <th>Status</th>
-                                    <th>Action</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for order in orders %}
-                                <tr>
-                                    <td class="fw-bold">#{{ order.order_id }}</td>
-                                    <td>{{ order.created_at|date:"M d, Y" }}</td>
-                                    <td>NRs {{ order.total_amount }}</td>
-                                    <td>
-                                        <span class="badge bg-{% if order.status == 'delivered' %}success{% elif order.status == 'shipped' %}info{% elif order.status == 'cancelled' %}danger{% else %}warning{% endif %}">
-                                            {{ order.get_status_display }}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <a href="{% url 'orders:order_detail' order.order_id %}" class="btn btn-sm btn-outline-primary">
-                                            View
-                                        </a>
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                    {% else %}
-                    <div class="text-center py-5">
-                        <i class="fas fa-box-open fa-4x text-muted mb-3"></i>
-                        <h5>No orders yet</h5>
-                        <p class="text-muted">Start shopping to see your orders here.</p>
-                        <a href="{% url 'store:helmet_list' %}" class="btn btn-hero">Shop Now</a>
-                    </div>
-                    {% endif %}
-                </div>
+        <a href="{% url 'store:helmet_list' %}" class="btn btn-hero">
+            <i class="fas fa-shopping-bag me-2"></i>Continue Shopping
+        </a>
+    </div>
+
+    <!-- Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="profile-stat">
+                <div class="num">{{ orders|length }}</div>
+                <div class="label">Total Orders</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="profile-stat">
+                <div class="num text-success">{{ user.wishlist.count }}</div>
+                <div class="label">Wishlist Items</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="profile-stat">
+                <div class="num text-warning">{{ user.order_set.count }}</div>
+                <div class="label">Orders Placed</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="profile-stat">
+                <div class="num text-danger">{{ user.order_set.all|length }}</div>
+                <div class="label">Account Orders</div>
             </div>
         </div>
     </div>
+
+    <!-- Order History -->
+    <h4 class="fw-bold mb-3">
+        <i class="fas fa-box-open me-2" style="color: var(--primary);"></i>My Orders
+    </h4>
+
+    {% for order in orders %}
+    <div class="order-card mb-3 status-{{ order.status }}">
+        <div class="row align-items-center g-3">
+
+            <!-- Order ID & Date -->
+            <div class="col-md-3">
+                <div class="fw-bold">#{{ order.order_id }}</div>
+                <small class="text-muted">{{ order.created_at|date:"M d, Y H:i" }}</small>
+            </div>
+
+            <!-- Items with Helmet Photos -->
+            <div class="col-md-4">
+                {% for item in order.items.all %}
+                <div class="order-item-row">
+                    {% with first_gallery=item.helmet.images.first %}
+                        {% if item.helmet.image %}
+                            <img src="{{ item.helmet.image.url }}?v={{ item.helmet.updated_at|date:'U' }}"
+                                 alt="{{ item.helmet.name }}"
+                                 class="order-thumb">
+                        {% elif first_gallery %}
+                            <img src="{{ first_gallery.image.url }}?v={{ item.helmet.updated_at|date:'U' }}"
+                                 alt="{{ item.helmet.name }}"
+                                 class="order-thumb">
+                        {% else %}
+                            <span class="order-thumb">
+                                <i class="fas fa-helmet-safety"></i>
+                            </span>
+                        {% endif %}
+                    {% endwith %}
+
+                    <div>
+                        <div class="order-item-name">{{ item.helmet.brand.name }} {{ item.helmet.name }}</div>
+                        <div class="order-item-qty">Qty: {{ item.quantity }}</div>
+                    </div>
+                </div>
+                {% empty %}
+                <span class="text-muted small">—</span>
+                {% endfor %}
+            </div>
+
+            <!-- Total -->
+            <div class="col-6 col-md-2">
+                <small class="text-muted d-block">Total</small>
+                <span class="fw-bold" style="color: var(--primary);">NRs {{ order.total_amount }}</span>
+            </div>
+
+            <!-- Status & Paid -->
+            <div class="col-6 col-md-2">
+                <span class="badge
+                    {% if order.status == 'delivered' %}bg-success
+                    {% elif order.status == 'cancelled' %}bg-danger
+                    {% elif order.status == 'shipped' %}bg-info text-dark
+                    {% elif order.status == 'paid' %}bg-success
+                    {% elif order.status == 'processing' %}bg-primary
+                    {% else %}bg-warning text-dark{% endif %}">
+                    {{ order.get_status_display }}
+                </span>
+                <div class="small mt-1">
+                    {% if order.is_paid %}
+                        <span class="text-success fw-semibold"><i class="fas fa-check-circle me-1"></i>Paid</span>
+                    {% else %}
+                        <span class="text-danger fw-semibold"><i class="fas fa-clock me-1"></i>Unpaid</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- View Button -->
+            <div class="col-12 col-md-1 text-md-end">
+                <a href="{% url 'orders:order_detail' order.order_id %}" class="btn btn-sm btn-hero">
+                    View
+                </a>
+            </div>
+
+        </div>
+    </div>
+    {% empty %}
+    <div class="text-center py-5 bg-white rounded-4 shadow-sm">
+        <i class="fas fa-box-open fa-4x text-muted mb-3"></i>
+        <h5 class="fw-bold">No orders yet</h5>
+        <p class="text-muted mb-3">When you place an order, it will appear here.</p>
+        <a href="{% url 'store:helmet_list' %}" class="btn btn-hero">
+            <i class="fas fa-shopping-bag me-2"></i>Start Shopping
+        </a>
+    </div>
+    {% endfor %}
+
 </div>
 {% endblock %}

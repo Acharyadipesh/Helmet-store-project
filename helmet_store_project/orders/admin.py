@@ -59,14 +59,13 @@ class OrderAdmin(admin.ModelAdmin):
         'mark_as_cancelled',
     ]
 
-    # ==================== CUSTOM COLUMNS ====================
     def status_badge(self, obj):
         colors = {
             'pending': '#ffc107',
             'paid': '#28a745',
             'processing': '#0d6efd',
             'shipped': '#17a2b8',
-            'delivered': '#28a745',
+            'delivered': '#198754',
             'cancelled': '#dc3545',
         }
         color = colors.get(obj.status, '#6c757d')
@@ -85,12 +84,7 @@ class OrderAdmin(admin.ModelAdmin):
     paid_badge.short_description = 'Paid?'
     paid_badge.admin_order_field = 'is_paid'
 
-    # ==================== ADMIN ACTIONS ====================
     def mark_as_paid(self, request, queryset):
-        """Mark orders as PAID.
-        - COD orders: also marked as DELIVERED (payment = delivery for COD)
-        - Online orders: just marked paid, processing continues
-        """
         cod_count = 0
         online_count = 0
         for order in queryset:
@@ -122,15 +116,20 @@ class OrderAdmin(admin.ModelAdmin):
     mark_as_shipped.short_description = '🚚 Mark selected orders as Shipped'
 
     def mark_as_delivered(self, request, queryset):
-        """Mark as DELIVERED and also set is_paid=True (COD case)."""
         updated = queryset.update(is_paid=True, status='delivered')
         self.message_user(request, f'📦 {updated} order(s) marked as Delivered and Paid.')
     mark_as_delivered.short_description = '📦 Mark selected orders as Delivered (auto-marks Paid)'
 
     def mark_as_cancelled(self, request, queryset):
-        updated = queryset.update(status='cancelled')
-        self.message_user(request, f'❌ {updated} order(s) marked as Cancelled.')
-    mark_as_cancelled.short_description = '❌ Mark selected orders as Cancelled'
+        restored = 0
+        for order in queryset:
+            if order.status != 'cancelled':
+                order.restore_stock()
+                order.status = 'cancelled'
+                order.save()
+                restored += 1
+        self.message_user(request, f'❌ {restored} order(s) cancelled and stock restored.')
+    mark_as_cancelled.short_description = '❌ Cancel orders (restores stock)'
 
 
 @admin.register(OrderItem)
@@ -145,7 +144,6 @@ class OrderItemAdmin(admin.ModelAdmin):
     subtotal_display.short_description = 'Subtotal'
 
 
-# Customize admin site headers
 admin.site.site_header = "HelmetHub Administration"
 admin.site.site_title = "HelmetHub Admin"
 admin.site.index_title = "Welcome to HelmetHub Admin Panel"

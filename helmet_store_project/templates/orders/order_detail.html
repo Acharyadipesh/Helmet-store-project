@@ -147,19 +147,83 @@
             padding: 3px 5px;
         }
     }
+
+    /* ========== PRINT INVOICE ========== */
+    .print-header { display: none; }
+    @media print {
+        nav.navbar, footer.footer, .no-print, .toast-container { display: none !important; }
+        body { background: #fff !important; }
+        .container { max-width: 100% !important; padding-top: 0 !important; }
+        .card { box-shadow: none !important; border: 1px solid #ddd !important; }
+        .print-header { display: block !important; text-align: center; margin-bottom: 20px; }
+    }
 </style>
 {% endblock %}
 
 {% block content %}
 <div class="container py-5">
+
+    <!-- Top action bar (hidden when printing) -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2 no-print">
+        <a href="{% url 'accounts:profile' %}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-1"></i>Back to Profile
+        </a>
+        <div class="d-flex gap-2 flex-wrap">
+            <button onclick="window.print()" class="btn btn-outline-dark">
+                <i class="fas fa-print me-1"></i>Print Invoice
+            </button>
+
+            {% if order.status == 'pending' and not order.is_paid and order.payment_method != 'cod' %}
+            <a href="{% url 'orders:initiate_payment' order.order_id %}" class="btn btn-hero">
+                <i class="fas fa-credit-card me-1"></i>Pay Now
+            </a>
+            {% endif %}
+
+            {% if order.status != 'delivered' and order.status != 'shipped' and order.status != 'cancelled' and not order.is_paid %}
+            <form method="post" action="{% url 'orders:cancel_order' order.order_id %}" class="d-inline"
+                  onsubmit="return confirm('Cancel order #{{ order.order_id }}? Stock will be restored.');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-danger">
+                    <i class="fas fa-times-circle me-1"></i>Cancel Order
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Print-only header -->
+    <div class="print-header">
+        <h2 class="fw-bold mb-1"><i class="fas fa-helmet-safety"></i> HelmetHub</h2>
+        <p class="mb-0">Order Invoice #{{ order.order_id }}</p>
+        <p class="text-muted small">Date: {{ order.created_at|date:"F d, Y H:i" }}</p>
+    </div>
+
+    <!-- ========== TOP STATUS BANNER ========== -->
+    {% if order.status == 'cancelled' %}
+    <div class="text-center mb-5">
+        <div class="rounded-circle bg-danger text-white d-inline-flex align-items-center justify-content-center mb-3" 
+             style="width: 80px; height: 80px; font-size: 2.5rem;">
+            <i class="fas fa-times"></i>
+        </div>
+        <h2 class="fw-bold">Order Cancelled</h2>
+        <p class="text-muted">Order #{{ order.order_id }} was cancelled. Stock has been restored.</p>
+    </div>
+    {% else %}
     <div class="text-center mb-5">
         <div class="rounded-circle bg-success text-white d-inline-flex align-items-center justify-content-center mb-3" 
              style="width: 80px; height: 80px; font-size: 2.5rem;">
             <i class="fas fa-check"></i>
         </div>
-        <h2 class="fw-bold">Order Placed Successfully!</h2>
+        <h2 class="fw-bold">
+            {% if order.status == 'delivered' %}
+                Order Delivered Successfully!
+            {% else %}
+                Order Placed Successfully!
+            {% endif %}
+        </h2>
         <p class="text-muted">Thank you for shopping with HelmetHub Nepal</p>
     </div>
+    {% endif %}
 
     <div class="row justify-content-center">
         <div class="col-lg-8">
@@ -255,7 +319,7 @@
                     <div class="alert alert-danger rounded-4 mb-4">
                         <i class="fas fa-times-circle me-2"></i>
                         <strong>This order has been cancelled.</strong>
-                        <p class="mb-0 small">If you have any questions, please contact support.</p>
+                        <p class="mb-0 small">Stock has been restored. If you have any questions, please contact support.</p>
                     </div>
                     {% endif %}
 
@@ -271,14 +335,12 @@
                                 </div>
                             {% elif order.payment_method == 'esewa' %}
                                 <div class="payment-logo me-3">
-                                    <!-- ✅ Same URL as checkout page -->
                                     <img src="https://cdn.esewa.com.np/ui/images/esewa-logo.png" 
                                          alt="eSewa" 
                                          onerror="this.onerror=null; this.outerHTML='<span style=\'font-weight:700; color:#60BB46; font-size:1.1rem;\'>eSewa</span>';">
                                 </div>
                             {% elif order.payment_method == 'khalti' %}
                                 <div class="payment-logo me-3">
-                                    <!-- ✅ Khalti — unchanged -->
                                     <img src="https://khalti-static.s3.ap-south-1.amazonaws.com/cloudfront-cdn/jamara/web19/images/khalti-logo.svg" 
                                          alt="Khalti" 
                                          onerror="this.onerror=null; this.outerHTML='<span style=\'font-weight:900; color:#DC0019; font-size:1.15rem;\'>khalti</span>';">
@@ -286,7 +348,7 @@
                             {% endif %}
                             <div>
                                 <strong>Payment Method:</strong> {{ order.get_payment_method_display }}
-                                {% if order.payment_method == 'cod' and not order.is_paid %}
+                                {% if order.payment_method == 'cod' and not order.is_paid and order.status != 'cancelled' %}
                                     <div class="small text-muted">Pay NRs {{ order.total_amount }} in cash when your order is delivered.</div>
                                 {% endif %}
                             </div>
@@ -294,7 +356,14 @@
                     </div>
 
                     <!-- ========== PAYMENT STATUS MESSAGE ========== -->
-                    {% if order.status == 'delivered' %}
+                    {% if order.status == 'cancelled' %}
+                        <div class="alert alert-danger rounded-4 mb-4">
+                            <i class="fas fa-times-circle me-2"></i>
+                            <strong>Order Cancelled.</strong>
+                            <p class="mb-0 small">This order will not be processed or delivered.</p>
+                        </div>
+
+                    {% elif order.status == 'delivered' %}
                         <div class="alert alert-success rounded-4 mb-4 border-2 border-success">
                             <div class="d-flex align-items-center">
                                 <i class="fas fa-check-circle fa-2x me-3"></i>
@@ -352,12 +421,6 @@
                             </div>
                         </div>
 
-                    {% elif order.status == 'cancelled' %}
-                        <div class="alert alert-danger rounded-4 mb-4">
-                            <i class="fas fa-times-circle me-2"></i>
-                            <strong>Order Cancelled.</strong>
-                        </div>
-
                     {% else %}
                         <div class="alert alert-warning rounded-4 mb-4 border-2 border-warning">
                             <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between">
@@ -389,9 +452,9 @@
                         <div class="flex-shrink-0 me-3">
                             {% with first_gallery=item.helmet.images.first %}
                                 {% if item.helmet.image %}
-                                    <img src="{{ item.helmet.image.url }}" alt="{{ item.helmet.name }}" class="order-item-img">
+                                    <img src="{{ item.helmet.image.url }}?v={{ item.helmet.updated_at|date:'U' }}" alt="{{ item.helmet.name }}" class="order-item-img">
                                 {% elif first_gallery %}
-                                    <img src="{{ first_gallery.image.url }}" alt="{{ item.helmet.name }}" class="order-item-img">
+                                    <img src="{{ first_gallery.image.url }}?v={{ item.helmet.updated_at|date:'U' }}" alt="{{ item.helmet.name }}" class="order-item-img">
                                 {% else %}
                                     <div class="d-flex align-items-center justify-content-center bg-white order-item-img">
                                         <i class="fas fa-helmet-safety fa-lg text-muted"></i>
@@ -409,12 +472,12 @@
                             {% if order.status == 'delivered' %}
                                 {% if item.helmet.pk in reviewed_helmet_ids %}
                                     <a href="{% url 'store:helmet_detail' item.helmet.slug %}"
-                                       class="btn btn-sm btn-outline-success">
+                                       class="btn btn-sm btn-outline-success no-print">
                                         <i class="fas fa-check-circle me-1"></i>Reviewed
                                     </a>
                                 {% else %}
                                     <a href="{% url 'store:write_review' item.id %}"
-                                       class="btn btn-sm btn-warning">
+                                       class="btn btn-sm btn-warning no-print">
                                         <i class="fas fa-star me-1"></i>Write a Review
                                     </a>
                                 {% endif %}
@@ -440,13 +503,16 @@
                         </div>
                         <div class="col-md-6 text-md-end">
                             <h6 class="fw-bold mb-2">Order Total</h6>
+                            {% if order.shipping_cost > 0 %}
+                            <div class="text-muted small mb-1">Shipping: NRs {{ order.shipping_cost }}</div>
+                            {% endif %}
                             <div class="fs-3 fw-bold" style="color: var(--primary);">NRs {{ order.total_amount }}</div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div class="text-center">
+            <div class="text-center no-print">
                 <a href="{% url 'store:home' %}" class="btn btn-hero btn-lg">
                     <i class="fas fa-shopping-bag me-2"></i>Continue Shopping
                 </a>

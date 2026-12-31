@@ -16,9 +16,7 @@
     .product-img-wrapper .carousel-control-prev,
     .product-img-wrapper .carousel-control-next { z-index: 3; }
 
-    .product-img-wrapper {
-        position: relative; background: #f8f9fa; height: 240px; overflow: hidden;
-    }
+    .product-img-wrapper { position: relative; background: #f8f9fa; height: 240px; overflow: hidden; }
     .product-img-wrapper .carousel,
     .product-img-wrapper .carousel-inner,
     .product-img-wrapper .carousel-item { height: 100%; }
@@ -41,9 +39,7 @@
     .badge-stock-overlay.out-of-stock { color: #dc3545; border: 1.5px solid #dc3545; }
     .badge-stock-overlay.coming-soon { color: #b8860b; background: #fff8e1; border: 1.5px solid #ffc107; }
     .badge-stock-overlay.limited-stock {
-        color: #b45309;
-        background: #fff7ed;
-        border: 1.5px solid #f59e0b;
+        color: #b45309; background: #fff7ed; border: 1.5px solid #f59e0b;
         animation: pulse-limited 1.8s ease-in-out infinite;
     }
     @keyframes pulse-limited {
@@ -101,8 +97,7 @@
         background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%); color: white;
     }
     .btn-card-cart.coming-soon-btn:disabled {
-        opacity: 0.85;
-        background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%); color: white;
+        opacity: 0.85; background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%); color: white;
     }
 
     .btn-icon-action {
@@ -118,31 +113,17 @@
     .btn-icon-wishlist.active { background: #fee2e2; border-color: #dc3545; color: #dc3545; }
     .btn-icon-compare.active { background: #e0e7ff; border-color: var(--dark); color: var(--dark); }
 
-    /* ===== Buy Now + Cart icon additions ===== */
-    .product-actions form {
-        flex: 1;
-        display: flex;
-        margin: 0;
-        min-width: 0;
-    }
+    .product-actions form { flex: 1; display: flex; margin: 0; min-width: 0; }
     .btn-card-buy-now {
         background: linear-gradient(135deg, #198754 0%, #146c43 100%);
-        padding: 10px 8px;
-        font-size: 0.8rem;
-        gap: 4px;
-        min-width: 0;
+        padding: 10px 8px; font-size: 0.8rem; gap: 4px; min-width: 0;
     }
-    .btn-card-buy-now:hover {
-        box-shadow: 0 6px 16px rgba(25,135,84,0.35);
-        color: white;
-    }
+    .btn-card-buy-now:hover { box-shadow: 0 6px 16px rgba(25,135,84,0.35); color: white; }
     .btn-icon-cart:hover { border-color: var(--primary); color: var(--primary); }
 
     @media (max-width: 1199.98px) {
         .product-actions { gap: 5px; }
-        .product-actions .btn-icon-action {
-            width: 34px; height: 34px; min-width: 34px; font-size: 0.85rem;
-        }
+        .product-actions .btn-icon-action { width: 34px; height: 34px; min-width: 34px; font-size: 0.85rem; }
         .btn-card-buy-now { padding: 8px 6px; font-size: 0.75rem; gap: 3px; }
     }
 </style>
@@ -157,29 +138,56 @@
                 <h4 class="filter-title"><i class="fas fa-filter me-2"></i>Filters</h4>
                 <form method="get" action="{% url 'store:helmet_list' %}">
                     {% if request.GET.q %}<input type="hidden" name="q" value="{{ request.GET.q }}">{% endif %}
-                    
+                    {% if request.GET.sort %}<input type="hidden" name="sort" value="{{ request.GET.sort }}">{% endif %}
+
+                    <div class="filter-group">
+                        <label>Category</label>
+                        <select name="category" class="form-select">
+                            <option value="">All Categories</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat.slug }}" {% if selected_category == cat.slug %}selected{% endif %}>
+                                {{ cat.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label>Brand</label>
+                        <select name="brand" class="form-select">
+                            <option value="">All Brands</option>
+                            {% for b in brands %}
+                            <option value="{{ b.slug }}" {% if selected_brand == b.slug %}selected{% endif %}>
+                                {{ b.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
                     <div class="filter-group">
                         <label>Helmet Type</label>
-                        {% for type_value, type_name in types %}
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" name="type" value="{{ type_value }}" 
-                                   id="type_{{ type_value }}" {% if request.GET.type == type_value %}checked{% endif %}>
-                            <label class="form-check-label" for="type_{{ type_value }}">{{ type_name }}</label>
-                        </div>
-                        {% endfor %}
+                        <select name="type" class="form-select">
+                            <option value="">All Types</option>
+                            {% for type_value, type_name in types %}
+                            <option value="{{ type_value }}" {% if selected_type == type_value %}selected{% endif %}>
+                                {{ type_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
                     </div>
-                    
+
                     <div class="filter-group">
                         <label>Size</label>
-                        {% for size_value, size_name in sizes %}
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" name="size" value="{{ size_value }}"
-                                   id="size_{{ size_value }}" {% if request.GET.size == size_value %}checked{% endif %}>
-                            <label class="form-check-label" for="size_{{ size_value }}">{{ size_value }}</label>
-                        </div>
-                        {% endfor %}
+                        <select name="size" class="form-select">
+                            <option value="">All Sizes</option>
+                            {% for size_value, size_name in sizes %}
+                            <option value="{{ size_value }}" {% if selected_size == size_value %}selected{% endif %}>
+                                {{ size_value }} — {{ size_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
                     </div>
-                    
+
                     <div class="filter-group">
                         <label>Price Range</label>
                         <div class="row g-2">
@@ -193,16 +201,16 @@
                             </div>
                         </div>
                     </div>
-                    
+
                     <button type="submit" class="btn btn-hero w-100">Apply Filters</button>
                     <a href="{% url 'store:helmet_list' %}" class="btn btn-outline-secondary w-100 mt-2">Clear All</a>
                 </form>
             </div>
         </div>
-        
+
         <!-- Product Grid -->
         <div class="col-lg-9">
-            <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
                 <h2 class="fw-bold mb-0">All Helmets</h2>
                 <div class="d-flex align-items-center">
                     <span class="text-muted me-3">{{ helmets.paginator.count }} products</span>
@@ -214,7 +222,7 @@
                     </select>
                 </div>
             </div>
-            
+
             <div class="row g-4">
                 {% for helmet in helmets %}
                 <div class="col-6 col-lg-4">
@@ -223,7 +231,6 @@
 
                         <div class="product-img-wrapper">
                             {% if helmet.discount_price %}<span class="badge-discount">-{{ helmet.get_discount_percentage }}%</span>{% endif %}
-
                             <span class="badge-stock-overlay {{ helmet.get_stock_status }}">
                                 {% if helmet.is_coming_soon %}
                                     <i class="fas fa-clock"></i>Coming Soon
@@ -290,7 +297,7 @@
                                             <i class="fas fa-bolt"></i> Buy Now
                                         </button>
                                     </form>
-                                    <button type="button" class="btn-icon-action btn-icon-cart js-add-to-cart" data-helmet-id="{{ helmet.id }}" title="Add to Cart" aria-label="Add to Cart">
+                                    <button type="button" class="btn-icon-action btn-icon-cart js-add-to-cart" data-helmet-id="{{ helmet.id }}" title="Add to Cart">
                                         <i class="fas fa-shopping-cart"></i>
                                     </button>
                                 {% else %}
@@ -317,8 +324,7 @@
                 </div>
                 {% endfor %}
             </div>
-            
-            <!-- Pagination -->
+
             {% if helmets.has_other_pages %}
             <nav class="mt-5">
                 <ul class="pagination justify-content-center">

@@ -57,6 +57,14 @@ def helmet_list(request):
     search = request.GET.get('q')
     sort = request.GET.get('sort', '-created_at')
 
+    allowed_sorts = {
+        '-created_at', 'created_at',
+        'price', '-price',
+        'name', '-name',
+    }
+    if sort not in allowed_sorts:
+        sort = '-created_at'
+
     if category_slug:
         helmets = helmets.filter(category__slug=category_slug)
     if brand_slug:
@@ -64,9 +72,15 @@ def helmet_list(request):
     if helmet_type:
         helmets = helmets.filter(helmet_type=helmet_type)
     if min_price:
-        helmets = helmets.filter(price__gte=min_price)
+        try:
+            helmets = helmets.filter(price__gte=float(min_price))
+        except (TypeError, ValueError):
+            pass
     if max_price:
-        helmets = helmets.filter(price__lte=max_price)
+        try:
+            helmets = helmets.filter(price__lte=float(max_price))
+        except (TypeError, ValueError):
+            pass
     if size:
         helmets = helmets.filter(size=size)
     if search:
@@ -89,12 +103,16 @@ def helmet_list(request):
 
     context = {
         'helmets': helmets,
-        'categories': Category.objects.all(),
-        'brands': Brand.objects.all(),
+        'categories': Category.objects.all().order_by('name'),
+        'brands': Brand.objects.all().order_by('name'),
         'sizes': Helmet.SIZES,
         'types': Helmet.HELMET_TYPES,
         'search_query': search or '',
         'wishlist_ids': wishlist_ids,
+        'selected_category': category_slug or '',
+        'selected_brand': brand_slug or '',
+        'selected_type': helmet_type or '',
+        'selected_size': size or '',
     }
     return render(request, 'store/helmet_list.html', context)
 
@@ -107,8 +125,19 @@ def helmet_detail(request, slug):
 
     reviews = helmet.reviews.select_related('user', 'order').order_by('-created_at')
     avg_rating = reviews.aggregate(Avg('rating'))['rating__avg'] or 0
+    total_reviews = reviews.count()
 
-    # Only users with a DELIVERED order can review
+    rating_counts = {i: 0 for i in range(1, 6)}
+    for r in reviews:
+        if r.rating in rating_counts:
+            rating_counts[r.rating] += 1
+
+    rating_breakdown = []
+    for star in range(5, 0, -1):
+        cnt = rating_counts[star]
+        pct = round((cnt / total_reviews) * 100) if total_reviews else 0
+        rating_breakdown.append({'star': star, 'count': cnt, 'percent': pct})
+
     has_purchased = False
     if request.user.is_authenticated:
         has_purchased = OrderItem.objects.filter(
@@ -135,6 +164,8 @@ def helmet_detail(request, slug):
         'related': related,
         'reviews': reviews,
         'avg_rating': round(avg_rating, 1),
+        'total_reviews': total_reviews,
+        'rating_breakdown': rating_breakdown,
         'size_guide': size_guide,
         'has_purchased': has_purchased,
         'user_reviewed': user_reviewed,
@@ -184,7 +215,6 @@ def add_to_cart(request, helmet_id):
 @login_required
 @require_POST
 def buy_now(request, helmet_id):
-    """Store a one-off purchase in the session and go straight to checkout."""
     helmet = get_object_or_404(Helmet, id=helmet_id)
 
     if helmet.is_coming_soon or not helmet.is_available:
@@ -215,7 +245,6 @@ def buy_now(request, helmet_id):
 
 @login_required
 def cart_detail(request):
-    # Opening the cart leaves Buy Now mode and returns to normal cart checkout
     request.session.pop('buy_now', None)
     cart = get_cart(request)
     return render(request, 'store/cart.html', {'cart': cart})
@@ -225,7 +254,10 @@ def cart_detail(request):
 @require_POST
 def update_cart(request, item_id):
     item = get_object_or_404(CartItem, id=item_id, cart__user=request.user)
-    quantity = int(request.POST.get('quantity', 1))
+    try:
+        quantity = int(request.POST.get('quantity', 1))
+    except (TypeError, ValueError):
+        quantity = item.quantity
     cart = item.cart
 
     if quantity < 1:
@@ -488,7 +520,11 @@ def delete_review_view(request, review_id):
 def size_finder(request):
     result = None
     if request.method == 'POST':
-        circumference = float(request.POST.get('circumference', 0))
+        try:
+            circumference = float(request.POST.get('circumference', 0) or 0)
+        except (TypeError, ValueError):
+            circumference = 0
+
         riding_style = request.POST.get('riding_style')
 
         if circumference < 54:

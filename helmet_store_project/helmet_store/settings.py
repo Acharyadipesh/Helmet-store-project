@@ -105,3 +105,7 @@ KHALTI_INITIATE_URL = os.environ.get('KHALTI_INITIATE_URL', 'https://dev.khalti.
 KHALTI_LOOKUP_URL = os.environ.get('KHALTI_LOOKUP_URL', 'https://dev.khalti.com/api/v2/epayment/lookup/')
 KHALTI_RETURN_URL = os.environ.get('KHALTI_RETURN_URL', 'http://127.0.0.1:8000/orders/khalti-verify/')
 KHALTI_WEBSITE_URL = os.environ.get('KHALTI_WEBSITE_URL', 'http://127.0.0.1:8000')
+
+# ========== EMAIL (console backend for local/demo) ==========
+EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+DEFAULT_FROM_EMAIL = 'HelmetHub <noreply@helmetHub.local>'

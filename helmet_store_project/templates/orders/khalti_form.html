@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+
+{% block title %}Redirecting to Khalti - HelmetHub{% endblock %}
+
+{% block extra_css %}
+<style>
+    .khalti-logo-box {
+        background: #fff;
+        border: 1.5px solid #e5e7eb;
+        border-radius: 16px;
+        padding: 10px 22px;
+        min-width: 170px;
+        height: 76px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+    }
+    .khalti-logo-img {
+        max-height: 46px;
+        max-width: 140px;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        display: block;
+    }
+    .khalti-fallback-text {
+        font-weight: 900;
+        color: #DC0019;
+        font-size: 1.7rem;
+        letter-spacing: -0.5px;
+        font-family: 'Poppins', sans-serif;
+    }
+    .khalti-btn {
+        background: #5C2D91;
+        border: none;
+        color: #fff;
+    }
+    .khalti-btn:hover {
+        background: #47226f;
+        color: #fff;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-body p-4 text-center">
+
+                    <!-- Real Khalti Logo -->
+                    <div class="mb-3 d-flex justify-content-center">
+                        <div class="khalti-logo-box">
+                            <img src="https://khalti-static.s3.ap-south-1.amazonaws.com/cloudfront-cdn/jamara/web19/images/khalti-logo.svg"
+                                 alt="Khalti"
+                                 class="khalti-logo-img"
+                                 onerror="this.onerror=null; this.outerHTML='<span class=&quot;khalti-fallback-text&quot;>khalti</span>';">
+                        </div>
+                    </div>
+
+                    <h4 class="fw-bold mb-2">
+                        {% if payment_url %}Redirecting to Khalti...{% else %}Khalti Payment{% endif %}
+                    </h4>
+                    <p class="text-muted mb-4">
+                        Order <strong>#{{ order.order_id }}</strong> — Amount:
+                        <strong>NRs {{ total_amount }}</strong>
+                    </p>
+
+                    {% if payment_url %}
+                    <div class="spinner-border mb-4" role="status" id="loadingSpinner"
+                         style="color: #5C2D91;">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+
+                    <a href="{{ payment_url }}"
+                       class="btn btn-lg px-4 khalti-btn">
+                        <i class="fas fa-external-link-alt me-2"></i>Continue to Khalti
+                    </a>
+                    {% else %}
+                    <div class="alert alert-warning rounded-4 text-start mb-4">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Khalti sandbox is currently unreachable.</strong>
+                        <div class="small mt-1">
+                            {{ sandbox_error|default:"The Khalti test server could not be contacted." }}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if is_debug %}
+                    <hr class="my-4">
+                    <div class="alert alert-warning text-start rounded-4 mb-3">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Demo Fallback (if Khalti sandbox is unreachable):</strong>
+                        Use the buttons below to simulate Khalti's signed callback locally.
+                    </div>
+                    <div class="d-flex gap-2 justify-content-center flex-wrap">
+                        <a href="{% url 'orders:khalti_mock_success' order.order_id %}"
+                           class="btn btn-outline-success">
+                            <i class="fas fa-check-circle me-1"></i>Simulate Khalti Success
+                        </a>
+                        <a href="{% url 'orders:khalti_mock_failure' order.order_id %}"
+                           class="btn btn-outline-danger">
+                            <i class="fas fa-times-circle me-1"></i>Simulate Khalti Failure
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if payment_url %}
+<script>
+    setTimeout(function () {
+        window.location.href = "{{ payment_url|escapejs }}";
+    }, 2000);
+</script>
+{% endif %}
+{% endblock %}

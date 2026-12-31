@@ -1,60 +1,113 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Redirecting to eSewa...</title>
-    <style>
-        body { 
-            font-family: Arial, sans-serif; 
-            display: flex; 
-            justify-content: center; 
-            align-items: center; 
-            height: 100vh; 
-            background: #f4f4f4; 
-            margin: 0; 
-        }
-        .loader { text-align: center; }
-        .spinner { 
-            border: 5px solid #f3f3f3; 
-            border-top: 5px solid #3498db; 
-            border-radius: 50%; 
-            width: 50px; 
-            height: 50px; 
-            animation: spin 1s linear infinite; 
-            margin: 0 auto 20px; 
-        }
-        @keyframes spin { 
-            0% { transform: rotate(0deg); } 
-            100% { transform: rotate(360deg); } 
-        }
-    </style>
-</head>
-<body>
-    <div class="loader">
-        <div class="spinner"></div>
-        <h3>Redirecting to eSewa...</h3>
-        <p>Please do not close this window.</p>
+{% extends 'base.html' %}
+
+{% block title %}Redirecting to eSewa - HelmetHub{% endblock %}
+
+{% block extra_css %}
+<style>
+    .esewa-logo-box {
+        background: #fff;
+        border: 1.5px solid #e5e7eb;
+        border-radius: 16px;
+        padding: 10px 22px;
+        min-width: 170px;
+        height: 76px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+    }
+    .esewa-logo-img {
+        max-height: 46px;
+        max-width: 140px;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        display: block;
+    }
+    .esewa-fallback-text {
+        font-weight: 800;
+        color: #60BB46;
+        font-size: 1.7rem;
+        letter-spacing: -0.5px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-body p-4 text-center">
+
+                    <!-- Real eSewa Logo -->
+                    <div class="mb-3 d-flex justify-content-center">
+                        <div class="esewa-logo-box">
+                            <img src="https://cdn.esewa.com.np/ui/images/esewa-logo.png"
+                                 alt="eSewa"
+                                 class="esewa-logo-img"
+                                 onerror="this.onerror=null; this.outerHTML='<span class=&quot;esewa-fallback-text&quot;>eSewa</span>';">
+                        </div>
+                    </div>
+
+                    <h4 class="fw-bold mb-2">Redirecting to eSewa...</h4>
+                    <p class="text-muted mb-4">
+                        Order <strong>#{{ order.order_id }}</strong> — Amount:
+                        <strong>NRs {{ total_amount }}</strong>
+                    </p>
+
+                    <div class="spinner-border mb-4" role="status" id="loadingSpinner"
+                         style="color: #60BB46;">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+
+                    <form id="esewaForm" action="{{ esewa_url }}" method="POST">
+                        <input type="hidden" name="amount" value="{{ amount }}">
+                        <input type="hidden" name="tax_amount" value="{{ tax_amount }}">
+                        <input type="hidden" name="total_amount" value="{{ total_amount }}">
+                        <input type="hidden" name="transaction_uuid" value="{{ transaction_uuid }}">
+                        <input type="hidden" name="product_code" value="{{ product_code }}">
+                        <input type="hidden" name="product_service_charge" value="{{ product_service_charge }}">
+                        <input type="hidden" name="product_delivery_charge" value="{{ product_delivery_charge }}">
+                        <input type="hidden" name="success_url" value="{{ success_url }}">
+                        <input type="hidden" name="failure_url" value="{{ failure_url }}">
+                        <input type="hidden" name="signed_field_names" value="{{ signed_field_names }}">
+                        <input type="hidden" name="signature" value="{{ signature }}">
+                    </form>
+
+                    <button type="submit" form="esewaForm"
+                            class="btn btn-lg px-4 text-white"
+                            style="background: #60BB46; border: none;">
+                        <i class="fas fa-external-link-alt me-2"></i>Continue to eSewa
+                    </button>
+
+                    {% if is_debug %}
+                    <hr class="my-4">
+                    <div class="alert alert-warning text-start rounded-4 mb-3">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Demo Fallback (if eSewa sandbox is unreachable):</strong>
+                        Use the buttons below to simulate eSewa's signed callback locally.
+                    </div>
+                    <div class="d-flex gap-2 justify-content-center flex-wrap">
+                        <a href="{% url 'orders:esewa_mock_success' order.order_id %}"
+                           class="btn btn-outline-success">
+                            <i class="fas fa-check-circle me-1"></i>Simulate eSewa Success
+                        </a>
+                        <a href="{% url 'orders:esewa_mock_failure' order.order_id %}"
+                           class="btn btn-outline-danger">
+                            <i class="fas fa-times-circle me-1"></i>Simulate eSewa Failure
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
     </div>
+</div>
 
-    <form id="esewaForm" action="{{ esewa_url }}" method="POST">
-        <input type="hidden" name="amount" value="{{ amount }}">
-        <input type="hidden" name="tax_amount" value="{{ tax_amount }}">
-        <input type="hidden" name="total_amount" value="{{ total_amount }}">
-        <input type="hidden" name="product_service_charge" value="{{ product_service_charge }}">
-        <input type="hidden" name="product_delivery_charge" value="{{ product_delivery_charge }}">
-        <input type="hidden" name="product_code" value="{{ product_code }}">
-        <input type="hidden" name="transaction_uuid" value="{{ transaction_uuid }}">
-        <input type="hidden" name="success_url" value="{{ success_url }}">
-        <input type="hidden" name="failure_url" value="{{ failure_url }}">
-        <input type="hidden" name="signed_field_names" value="{{ signed_field_names }}">
-        <input type="hidden" name="signature" value="{{ signature }}">
-        
-        <noscript>
-            <button type="submit">Click here to proceed</button>
-        </noscript>
-    </form>
-
-    <script>
+<script>
+    setTimeout(function () {
         document.getElementById('esewaForm').submit();
-    </script>
-</body>
-</html>
+    }, 2000);
+</script>
+{% endblock %}
