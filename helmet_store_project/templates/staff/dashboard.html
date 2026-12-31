@@ -1,0 +1,373 @@
+{% extends 'staff/base_staff.html' %}
+
+{% block title %}Product Management - AdminPanel{% endblock %}
+
+{% block extra_css %}
+<style>
+    .admin-thumb-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 58px;
+        height: 58px;
+        border-radius: 14px;
+        background: #f8f9fa;
+        border: 1.5px solid #e5e7eb;
+        overflow: hidden;
+        transition: all 0.2s ease;
+        position: relative;
+        text-decoration: none;
+    }
+    .admin-thumb-link:hover {
+        border-color: var(--primary);
+        box-shadow: 0 6px 18px rgba(255, 107, 53, 0.25);
+        transform: translateY(-2px);
+    }
+    .admin-thumb-link img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        padding: 4px;
+        background: #fff;
+    }
+    .admin-thumb-link .thumb-placeholder {
+        color: #adb5bd;
+        font-size: 1.4rem;
+    }
+    .admin-thumb-edit-hint {
+        position: absolute;
+        inset: 0;
+        background: rgba(26, 26, 46, 0.55);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transition: opacity 0.2s;
+        font-size: 0.85rem;
+    }
+    .admin-thumb-link:hover .admin-thumb-edit-hint {
+        opacity: 1;
+    }
+    .product-meta-badge {
+        font-size: 0.68rem;
+        font-weight: 600;
+        background: #f1f5f9;
+        color: #475569;
+        padding: 2px 7px;
+        border-radius: 6px;
+        display: inline-block;
+        margin-top: 4px;
+        margin-right: 4px;
+    }
+    .btn-admin-edit {
+        background: linear-gradient(135deg, #ff6b35 0%, #e55a2b 100%);
+        color: #fff;
+        border: none;
+        font-weight: 600;
+        font-size: 0.78rem;
+        padding: 6px 12px;
+        border-radius: 8px;
+        transition: all 0.2s;
+    }
+    .btn-admin-edit:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 5px 14px rgba(255, 107, 53, 0.4);
+        color: #fff;
+    }
+    .table > :not(caption) > * > * {
+        vertical-align: middle;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<h2 class="fw-bold mb-4" style="color: var(--dark);">Product Management</h2>
+
+<!-- Quick Stats -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="admin-card text-center mb-0">
+            <div class="fs-3 fw-bold" style="color: var(--primary);">{{ helmet_count }}</div>
+            <div class="text-muted small">Helmets</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="admin-card text-center mb-0">
+            <div class="fs-3 fw-bold text-success">{{ order_count }}</div>
+            <div class="text-muted small">Total Orders</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="admin-card text-center mb-0">
+            <div class="fs-3 fw-bold" style="color: #f59e0b;">{{ pending_orders }}</div>
+            <div class="text-muted small">Pending Orders</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="admin-card text-center mb-0">
+            <div class="fs-3 fw-bold" style="color: var(--dark);">{{ user_count }}</div>
+            <div class="text-muted small">Users</div>
+        </div>
+    </div>
+</div>
+
+<!-- Add New Product -->
+<div class="admin-card">
+    <h5 class="fw-bold mb-3" style="color: var(--dark);">
+        <i class="fas fa-plus-circle me-2" style="color: var(--primary);"></i>Add New Product
+    </h5>
+    <form method="post" action="{% url 'accounts:staff_product_add' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Name *</label>
+                <input type="text" name="name" class="form-control" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Slug</label>
+                <input type="text" name="slug" class="form-control" placeholder="auto-generated if empty">
+            </div>
+
+            <div class="col-12">
+                <label class="form-label fw-semibold">Description *</label>
+                <textarea name="description" class="form-control" rows="3" required></textarea>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Category *</label>
+                <select name="category" class="form-select" required>
+                    <option value="">Select category</option>
+                    {% for c in categories %}
+                    <option value="{{ c.id }}">{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Brand *</label>
+                <select name="brand" class="form-select" required>
+                    <option value="">Select brand</option>
+                    {% for b in brands %}
+                    <option value="{{ b.id }}">{{ b.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Stock</label>
+                <input type="number" name="stock" class="form-control" value="10" min="0">
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Retail Price (NRs) *</label>
+                <input type="number" step="0.01" name="price" class="form-control" required>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Discount Price (optional)</label>
+                <input type="number" step="0.01" name="discount_price" class="form-control">
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Helmet Type</label>
+                <select name="helmet_type" class="form-select">
+                    {% for val, label in helmet_types %}
+                    <option value="{{ val }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Size</label>
+                <select name="size" class="form-select">
+                    {% for val, label in sizes %}
+                    <option value="{{ val }}" {% if val == 'M' %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Color</label>
+                <input type="text" name="color" class="form-control" value="Black">
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Material</label>
+                <input type="text" name="material" class="form-control" value="Polycarbonate">
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Certification</label>
+                <select name="certification" class="form-select">
+                    {% for val, label in certifications %}
+                    <option value="{{ val }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Product Image (optional)</label>
+                <input type="file" name="image" class="form-control" accept="image/*">
+            </div>
+
+            <div class="col-md-6 d-flex align-items-end gap-3 flex-wrap">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="is_available" id="is_available" checked>
+                    <label class="form-check-label" for="is_available">Available</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="is_featured" id="is_featured">
+                    <label class="form-check-label" for="is_featured">Featured</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="is_coming_soon" id="is_coming_soon">
+                    <label class="form-check-label" for="is_coming_soon">Coming Soon</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="ventilation" id="ventilation" checked>
+                    <label class="form-check-label" for="ventilation">Ventilation</label>
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="btn-admin-primary mt-4">
+            <i class="fas fa-plus me-1"></i>Add Product
+        </button>
+    </form>
+</div>
+
+<!-- Existing Products with Photos -->
+<div class="admin-card">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h5 class="fw-bold mb-0" style="color: var(--dark);">Recent Products</h5>
+        <small class="text-muted">Click any helmet photo or Edit button to update it — changes appear on the storefront immediately.</small>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th style="width: 76px;">Photo</th>
+                    <th>Product</th>
+                    <th>Brand</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for h in helmets %}
+                <tr>
+                    <!-- Photo Column -->
+                    <td>
+                        {% with first_gallery=h.images.first %}
+                        <a href="{% url 'accounts:staff_product_edit' h.id %}"
+                           class="admin-thumb-link"
+                           title="Click photo to edit {{ h.name }}">
+                            {% if h.image %}
+                                <img src="{{ h.image.url }}?v={{ h.updated_at|date:'U' }}" alt="{{ h.name }}">
+                            {% elif first_gallery %}
+                                <img src="{{ first_gallery.image.url }}?v={{ h.updated_at|date:'U' }}" alt="{{ h.name }}">
+                            {% else %}
+                                <i class="fas fa-helmet-safety thumb-placeholder"></i>
+                            {% endif %}
+                            <span class="admin-thumb-edit-hint">
+                                <i class="fas fa-pen"></i>
+                            </span>
+                        </a>
+                        {% endwith %}
+                    </td>
+
+                    <!-- Product Name + quick specs -->
+                    <td>
+                        <div class="fw-semibold">{{ h.name }}</div>
+                        <div>
+                            <span class="product-meta-badge">{{ h.get_size_display }}</span>
+                            <span class="product-meta-badge">{{ h.get_helmet_type_display }}</span>
+                        </div>
+                    </td>
+
+                    <td>{{ h.brand.name }}</td>
+                    <td>{{ h.category.name }}</td>
+
+                    <td class="fw-bold" style="color: var(--primary);">
+                        NRs {{ h.get_price }}
+                        {% if h.discount_price %}
+                        <div class="small text-muted text-decoration-line-through fw-normal">NRs {{ h.price }}</div>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <span class="fw-bold {% if h.stock == 0 %}text-danger{% elif h.stock < 5 %}text-warning{% endif %}">
+                            {{ h.stock }}
+                        </span>
+                    </td>
+
+                    <td>
+                        {% if h.is_coming_soon %}
+                        <span class="badge bg-warning text-dark">Coming Soon</span>
+                        {% elif h.stock == 0 %}
+                        <span class="badge bg-danger">Out of Stock</span>
+                        {% else %}
+                        <span class="badge bg-success">Available</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <div class="d-flex gap-2 flex-wrap">
+                            <a href="{% url 'store:helmet_detail' h.slug %}" target="_blank" class="btn btn-sm btn-outline-secondary">
+                                <i class="fas fa-eye"></i> View
+                            </a>
+                            <a href="{% url 'accounts:staff_product_edit' h.id %}" class="btn-admin-edit">
+                                <i class="fas fa-pen me-1"></i>Edit
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-center text-muted py-4">No products yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Recent Orders -->
+<div class="admin-card">
+    <h5 class="fw-bold mb-3" style="color: var(--dark);">Recent Orders</h5>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Total</th>
+                    <th>Payment</th>
+                    <th>Status</th>
+                    <th>Paid</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for o in recent_orders %}
+                <tr>
+                    <td>{{ o.order_id }}</td>
+                    <td>{{ o.full_name }}</td>
+                    <td class="fw-bold" style="color: var(--primary);">NRs {{ o.total_amount }}</td>
+                    <td>{{ o.get_payment_method_display }}</td>
+                    <td>{{ o.get_status_display }}</td>
+                    <td>{% if o.is_paid %}<span class="text-success fw-bold">Paid</span>{% else %}<span class="text-danger fw-bold">Unpaid</span>{% endif %}</td>
+                    <td>{{ o.created_at|date:"Y-m-d H:i" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-center text-muted py-3">No orders yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -91,9 +91,9 @@
                 <div class="bg-light d-flex align-items-center justify-content-center" style="min-height: 450px;">
                     {% with first_gallery=helmet.images.first %}
                         {% if helmet.image %}
-                            <img src="{{ helmet.image.url }}" alt="{{ helmet.name }}" class="img-fluid" style="max-height: 400px; object-fit: contain;">
+                            <img src="{{ helmet.image.url }}?v={{ helmet.updated_at|date:'U' }}" alt="{{ helmet.name }}" class="img-fluid" style="max-height: 400px; object-fit: contain;">
                         {% elif first_gallery %}
-                            <img src="{{ first_gallery.image.url }}" alt="{{ helmet.name }}" class="img-fluid" style="max-height: 400px; object-fit: contain;">
+                            <img src="{{ first_gallery.image.url }}?v={{ helmet.updated_at|date:'U' }}" alt="{{ helmet.name }}" class="img-fluid" style="max-height: 400px; object-fit: contain;">
                         {% else %}
                             <i class="fas fa-helmet-safety fa-6x text-muted"></i>
                         {% endif %}
@@ -105,7 +105,7 @@
                 {% for img in helmet.images.all %}
                 <div class="col-3">
                     <div class="card border-0 rounded-3 overflow-hidden">
-                        <img src="{{ img.image.url }}" class="img-fluid" style="height: 80px; object-fit: cover;">
+                        <img src="{{ img.image.url }}?v={{ helmet.updated_at|date:'U' }}" class="img-fluid" style="height: 80px; object-fit: cover;">
                     </div>
                 </div>
                 {% endfor %}
@@ -213,14 +213,21 @@
             {% endif %}
 
             <!-- Actions -->
-            <div class="d-flex gap-3 mb-5">
+            <div class="d-flex gap-3 mb-5 flex-wrap align-items-center">
                 {% if helmet.is_coming_soon %}
                     <button type="button" class="btn btn-warning btn-lg flex-grow-1" disabled style="opacity: 0.85;">
                         <i class="fas fa-clock me-2"></i>Coming Soon
                     </button>
                 {% elif helmet.stock > 0 %}
-                    <button type="button" class="btn btn-hero btn-lg flex-grow-1 js-add-to-cart" data-helmet-id="{{ helmet.id }}">
-                        <i class="fas fa-shopping-cart me-2"></i>Add to Cart
+                    <form method="post" action="{% url 'store:buy_now' helmet.id %}" class="flex-grow-1" style="min-width: 200px;">
+                        {% csrf_token %}
+                        <input type="hidden" name="quantity" value="1">
+                        <button type="submit" class="btn btn-success btn-lg w-100">
+                            <i class="fas fa-bolt me-2"></i>Buy Now
+                        </button>
+                    </form>
+                    <button type="button" class="btn btn-hero btn-lg px-4 rounded-3 js-add-to-cart" data-helmet-id="{{ helmet.id }}" title="Add to Cart" aria-label="Add to Cart">
+                        <i class="fas fa-shopping-cart"></i>
                     </button>
                 {% else %}
                     <button type="button" class="btn btn-hero btn-lg flex-grow-1" disabled style="opacity: 0.5;">
@@ -344,9 +351,9 @@
                     <div class="related-img">
                         {% with first_gallery=h.images.first %}
                             {% if h.image %}
-                                <img src="{{ h.image.url }}" alt="{{ h.name }}">
+                                <img src="{{ h.image.url }}?v={{ h.updated_at|date:'U' }}" alt="{{ h.name }}">
                             {% elif first_gallery %}
-                                <img src="{{ first_gallery.image.url }}" alt="{{ h.name }}">
+                                <img src="{{ first_gallery.image.url }}?v={{ h.updated_at|date:'U' }}" alt="{{ h.name }}">
                             {% else %}
                                 <i class="fas fa-helmet-safety placeholder-icon"></i>
                             {% endif %}

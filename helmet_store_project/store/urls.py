@@ -12,6 +12,9 @@ urlpatterns = [
     path('cart/update/<int:item_id>/', views.update_cart, name='update_cart'),
     path('cart/remove/<int:item_id>/', views.remove_from_cart, name='remove_from_cart'),
 
+    # Buy Now — direct checkout (skips the cart)
+    path('buy-now/<int:helmet_id>/', views.buy_now, name='buy_now'),
+
     # Reviews
     path('review/<int:helmet_id>/', views.add_review, name='add_review'),
     path('review/write/<int:item_id>/', views.write_review_view, name='write_review'),

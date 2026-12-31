@@ -11,43 +11,91 @@ from django.utils.crypto import get_random_string
 from django.conf import settings
 from django.db import transaction, IntegrityError
 from django.views.decorators.cache import never_cache
-from store.models import Cart
+from store.models import Cart, Helmet
 from .models import Order, OrderItem
 
 
 # ==================== CHECKOUT ====================
 @login_required
 def checkout_view(request):
-    try:
-        cart = Cart.objects.get(user=request.user)
-    except Cart.DoesNotExist:
-        messages.error(request, 'Your cart is empty.')
-        return redirect('store:cart_detail')
+    buy_now = request.session.get('buy_now')
+    is_buy_now = bool(buy_now)
 
-    if not cart.items.exists():
-        messages.error(request, 'Your cart is empty.')
-        return redirect('store:cart_detail')
+    # ---------- Build the list of items to buy ----------
+    if is_buy_now:
+        try:
+            helmet = Helmet.objects.get(id=buy_now['helmet_id'], is_available=True)
+        except Helmet.DoesNotExist:
+            request.session.pop('buy_now', None)
+            messages.error(request, 'The selected helmet is no longer available.')
+            return redirect('store:helmet_list')
 
+        qty = int(buy_now.get('quantity', 1))
+        if qty < 1 or qty > helmet.stock:
+            request.session.pop('buy_now', None)
+            messages.error(
+                request,
+                f'Only {helmet.stock} unit(s) of "{helmet.name}" are available.'
+            )
+            return redirect('store:helmet_detail', slug=helmet.slug)
+
+        line_items = [{
+            'helmet': helmet,
+            'quantity': qty,
+            'price': helmet.get_price(),
+            'subtotal': qty * helmet.get_price(),
+        }]
+        total = line_items[0]['subtotal']
+        cart = None
+    else:
+        try:
+            cart = Cart.objects.get(user=request.user)
+        except Cart.DoesNotExist:
+            messages.error(request, 'Your cart is empty.')
+            return redirect('store:cart_detail')
+
+        if not cart.items.exists():
+            messages.error(request, 'Your cart is empty.')
+            return redirect('store:cart_detail')
+
+        line_items = [{
+            'helmet': item.helmet,
+            'quantity': item.quantity,
+            'price': item.helmet.get_price(),
+            'subtotal': item.get_subtotal(),
+        } for item in cart.items.select_related('helmet')]
+        total = cart.get_total()
+
+    # ---------- POST: create the order ----------
     if request.method == 'POST':
         payment_method = request.POST.get('payment_method', 'cod')
 
         try:
             with transaction.atomic():
-                # ✅ Re-fetch items with select_for_update to prevent race conditions
-                cart_items = list(
-                    cart.items.select_related('helmet').select_for_update()
-                )
-
-                # ✅ Step 1: Validate stock for ALL items
-                for item in cart_items:
-                    if item.quantity > item.helmet.stock:
+                if is_buy_now:
+                    locked = Helmet.objects.select_for_update().get(
+                        id=buy_now['helmet_id']
+                    )
+                    if qty > locked.stock:
                         messages.error(
                             request,
-                            f'Sorry, only {item.helmet.stock} unit(s) of "{item.helmet.name}" are available.'
+                            f'Only {locked.stock} unit(s) of "{locked.name}" are available.'
                         )
-                        return redirect('store:cart_detail')
+                        return redirect('orders:checkout')
+                    locked_items = [(locked, qty)]
+                else:
+                    cart_items = list(
+                        cart.items.select_related('helmet').select_for_update()
+                    )
+                    for item in cart_items:
+                        if item.quantity > item.helmet.stock:
+                            messages.error(
+                                request,
+                                f'Sorry, only {item.helmet.stock} unit(s) of "{item.helmet.name}" are available.'
+                            )
+                            return redirect('store:cart_detail')
+                    locked_items = [(item.helmet, item.quantity) for item in cart_items]
 
-                # ✅ Step 2: Create the order
                 order = Order.objects.create(
                     user=request.user,
                     order_id=get_random_string(10).upper(),
@@ -58,49 +106,51 @@ def checkout_view(request):
                     address=request.POST.get('address'),
                     city=request.POST.get('city'),
                     province=request.POST.get('province'),
-                    total_amount=cart.get_total(),
+                    total_amount=total,
                 )
 
-                # ✅ Step 3: Create order items AND reduce stock
-                #    This runs for COD and online payments the SAME way.
-                for item in cart_items:
+                for helmet_obj, quantity in locked_items:
                     OrderItem.objects.create(
                         order=order,
-                        helmet=item.helmet,
-                        quantity=item.quantity,
-                        price=item.helmet.get_price(),
+                        helmet=helmet_obj,
+                        quantity=quantity,
+                        price=helmet_obj.get_price(),
+                    )
+                    old_stock = helmet_obj.stock
+                    helmet_obj.stock = old_stock - quantity
+                    helmet_obj.save(update_fields=['stock'])
+                    print(
+                        f"\n🛒 STOCK UPDATE | {helmet_obj.name}: "
+                        f"{old_stock} -> {helmet_obj.stock} (qty: {quantity}) "
+                        f"| {payment_method}\n"
                     )
 
-                    # Reduce stock
-                    helmet = item.helmet
-                    old_stock = helmet.stock
-                    helmet.stock = old_stock - item.quantity
-                    helmet.save(update_fields=['stock'])
-
-                    # 🔍 DEBUG: See this in the terminal
-                    print(f"\n🛒 STOCK UPDATE | {helmet.name}")
-                    print(f"   Before: {old_stock} → After: {helmet.stock} (qty: {item.quantity})")
-                    print(f"   Payment: {payment_method}\n")
-
-                # ✅ Step 4: Clear the cart
-                cart.items.all().delete()
+                if is_buy_now:
+                    request.session.pop('buy_now', None)
+                else:
+                    cart.items.all().delete()
 
         except IntegrityError as e:
             print(f"❌ IntegrityError during checkout: {e}")
             messages.error(request, 'Stock error occurred. Please try again.')
-            return redirect('store:cart_detail')
+            return redirect('orders:checkout')
 
         # ==================== ROUTE BY PAYMENT METHOD ====================
         if payment_method == 'cod':
             messages.success(
                 request,
-                f'Order placed! Pay NRs {order.total_amount} on delivery. Order ID: {order.order_id}'
+                f'Order placed! Pay NRs {order.total_amount} on delivery. '
+                f'Order ID: {order.order_id}'
             )
             return redirect('orders:order_detail', order_id=order.order_id)
-        else:
-            return redirect('orders:initiate_payment', order_id=order.order_id)
+        return redirect('orders:initiate_payment', order_id=order.order_id)
 
-    return render(request, 'orders/checkout.html', {'cart': cart})
+    return render(request, 'orders/checkout.html', {
+        'cart': cart,
+        'line_items': line_items,
+        'total': total,
+        'is_buy_now': is_buy_now,
+    })
 
 
 # ==================== ORDER DETAIL ====================
@@ -236,18 +286,14 @@ def khalti_callback_view(request):
 def initiate_esewa_payment_form(request, order):
     esewa_url = "https://rc-epay.esewa.com.np/api/epay/main/v2/form"
 
-    # ✅ Strip whitespace from env values (trailing \n breaks the signature)
     product_code = settings.ESEWA_MERCHANT_CODE.strip()
     secret_key = settings.ESEWA_SECRET_KEY.strip()
 
-    # ✅ Force 2-decimal format to match eSewa's expected format exactly
     total_amount = f"{float(order.total_amount):.2f}"
     tax_amount = "0.00"
     product_service_charge = "0.00"
     product_delivery_charge = "0.00"
 
-    # ✅ CRITICAL: Unique transaction UUID for EVERY attempt.
-    #    Using order.order_id alone caused the "Duplicate transaction UUID" error.
     transaction_uuid = f"{order.order_id}_{uuid.uuid4().hex[:10]}"
 
     signed_field_names = "total_amount,transaction_uuid,product_code"
@@ -312,7 +358,6 @@ def esewa_callback_view(request):
     signature_from_esewa = data.get('signature')
     signed_field_names = data.get('signed_field_names', '')
 
-    # ✅ Extract original order ID (strip "_hexsuffix")
     order_id = transaction_uuid.split('_')[0] if '_' in transaction_uuid else transaction_uuid
 
     secret_key = settings.ESEWA_SECRET_KEY.strip()

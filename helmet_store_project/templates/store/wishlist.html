@@ -1,196 +1,304 @@
 {% extends 'base.html' %}
+{% load humanize %}
 
 {% block title %}My Wishlist - HelmetHub{% endblock %}
 
 {% block extra_css %}
 <style>
-    .product-card {
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    .wishlist-card {
         background: #fff;
-        border-radius: 16px;
+        border-radius: 20px;
         overflow: hidden;
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.07);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
         height: 100%;
         display: flex;
         flex-direction: column;
-        position: relative;
+        border: 1px solid rgba(0, 0, 0, 0.04);
     }
-    .product-card:hover {
+    .wishlist-card:hover {
         transform: translateY(-6px);
-        box-shadow: 0 12px 30px rgba(0,0,0,0.12);
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.12);
     }
-    .product-card .stretched-link::after {
-        z-index: 1;
-        border-radius: 16px;
-    }
-    .product-actions {
+    .wishlist-img-wrap {
         position: relative;
-        z-index: 2;
-    }
-    .product-img-wrapper {
-        position: relative;
+        height: 230px;
         background: #f8f9fa;
-        height: 220px;
-        overflow: hidden;
         display: flex;
         align-items: center;
         justify-content: center;
+        padding: 14px;
+        overflow: hidden;
     }
-    .product-img-wrapper img {
+    .wishlist-img-wrap img {
         max-width: 100%;
         max-height: 100%;
         object-fit: contain;
-        padding: 12px;
+        transition: transform 0.4s ease;
     }
-    .product-img-wrapper .placeholder-icon {
-        font-size: 4rem;
-        color: #ccc;
+    .wishlist-card:hover .wishlist-img-wrap img {
+        transform: scale(1.05);
     }
-    .product-body {
-        padding: 1rem 1rem 1.2rem;
-        flex: 1;
+    .wishlist-stock-badge {
+        position: absolute;
+        bottom: 12px;
+        left: 12px;
+        padding: 4px 12px;
+        border-radius: 30px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        background: #fff;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    }
+    .wishlist-stock-badge.in-stock { color: #198754; border: 1.5px solid #198754; }
+    .wishlist-stock-badge.limited-stock { color: #b45309; background: #fff7ed; border: 1.5px solid #f59e0b; }
+    .wishlist-stock-badge.out-of-stock { color: #dc3545; border: 1.5px solid #dc3545; }
+    .wishlist-stock-badge.coming-soon { color: #b8860b; background: #fff8e1; border: 1.5px solid #ffc107; }
+
+    .wishlist-body {
+        padding: 18px 18px 20px;
         display: flex;
         flex-direction: column;
+        flex: 1;
     }
-    .product-brand {
-        font-size: 0.8rem;
+    .wishlist-brand {
+        font-size: 0.76rem;
+        font-weight: 600;
         text-transform: uppercase;
+        letter-spacing: 0.6px;
         color: #6c757d;
-        letter-spacing: 0.5px;
         margin-bottom: 2px;
     }
-    .product-name {
-        font-size: 1rem;
-        font-weight: 600;
-        margin-bottom: 8px;
-        line-height: 1.3;
-        min-height: 2.6rem;
-        color: var(--dark);
-        transition: color 0.2s;
-    }
-    .product-card:hover .product-name {
-        color: var(--primary);
-    }
-    .product-price {
-        font-size: 1.15rem;
+    .wishlist-name {
+        font-size: 1.05rem;
         font-weight: 700;
-        color: var(--primary);
+        color: var(--dark);
+        margin-bottom: 10px;
+        line-height: 1.3;
+        text-decoration: none;
     }
-    .product-actions {
+    .wishlist-name:hover { color: var(--primary); }
+
+    .wishlist-price {
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: var(--primary);
+        margin-top: auto;
+        margin-bottom: 14px;
+    }
+    .wishlist-price .old-price {
+        font-size: 0.88rem;
+        font-weight: 400;
+        color: #9ca3af;
+        text-decoration: line-through;
+        margin-left: 8px;
+    }
+
+    .wishlist-actions {
         display: flex;
         align-items: center;
         gap: 8px;
-        margin-top: auto;
+        position: relative;
+        z-index: 2;
     }
-    .btn-card-cart {
+    .wishlist-actions form {
         flex: 1;
-        background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-        color: white;
+        display: flex;
+        margin: 0;
+        min-width: 0;
+    }
+
+    /* Buy Now (green, same as shop/detail pages) */
+    .btn-wishlist-buy {
+        flex: 1;
+        background: linear-gradient(135deg, #198754 0%, #146c43 100%);
+        color: #fff;
         border: none;
         border-radius: 12px;
-        padding: 10px 14px;
-        font-size: 0.85rem;
+        padding: 10px 10px;
+        font-size: 0.82rem;
         font-weight: 600;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 6px;
-        transition: all 0.25s;
+        gap: 5px;
         white-space: nowrap;
         cursor: pointer;
+        transition: all 0.25s;
     }
-    .btn-card-cart:hover {
+    .btn-wishlist-buy:hover {
         transform: translateY(-2px);
-        box-shadow: 0 6px 16px rgba(255,107,53,0.35);
-        color: white;
+        box-shadow: 0 6px 16px rgba(25, 135, 84, 0.35);
+        color: #fff;
     }
-    .btn-card-cart:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
-        transform: none;
+
+    /* Add to Cart (orange, existing AJAX class js-add-to-cart) */
+    .btn-wishlist-cart {
+        flex: 1;
+        background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+        color: #fff;
+        border: none;
+        border-radius: 12px;
+        padding: 10px 10px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: all 0.25s;
     }
-    .btn-icon-action {
+    .btn-wishlist-cart:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(255, 107, 53, 0.35);
+        color: #fff;
+    }
+
+    /* Remove (trash icon, same square look as screenshot) */
+    .btn-wishlist-remove {
         width: 40px;
         height: 40px;
         min-width: 40px;
         border-radius: 12px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
         background: #f8f9fa;
         border: 1.5px solid #e5e7eb;
         color: #4b5563;
-        font-size: 0.95rem;
-        transition: all 0.25s;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         cursor: pointer;
         padding: 0;
+        transition: all 0.25s;
     }
-    .btn-icon-action:hover {
-        background: white;
-        transform: translateY(-2px);
-        box-shadow: 0 6px 16px rgba(0,0,0,0.1);
-    }
-    .btn-icon-danger:hover {
+    .btn-wishlist-remove:hover {
+        background: #fee2e2;
         border-color: #dc3545;
         color: #dc3545;
+        transform: translateY(-2px);
+    }
+
+    @media (max-width: 575.98px) {
+        .wishlist-actions { gap: 6px; }
+        .btn-wishlist-buy, .btn-wishlist-cart {
+            font-size: 0.76rem;
+            padding: 9px 6px;
+        }
+        .btn-wishlist-remove { width: 36px; height: 36px; min-width: 36px; }
     }
 </style>
 {% endblock %}
 
 {% block content %}
 <div class="container py-5">
-    <h2 class="fw-bold mb-4"><i class="fas fa-heart me-2 text-danger"></i>My Wishlist</h2>
-    
-    {% if items %}
+    <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+        <h2 class="fw-bold mb-0">
+            <i class="fas fa-heart text-danger me-2"></i>My Wishlist
+        </h2>
+        {% if items %}
+        <span class="text-muted">{{ items|length }} saved helmet{{ items|length|pluralize }}</span>
+        {% endif %}
+    </div>
+
     <div class="row g-4">
         {% for item in items %}
-        <div class="col-6 col-lg-3">
-            <div class="product-card">
-                <!-- ✅ Whole-card clickable link -->
-                <a href="{% url 'store:helmet_detail' item.helmet.slug %}" class="stretched-link" aria-label="View {{ item.helmet.name }}"></a>
+        {% with h=item.helmet %}
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="wishlist-card">
 
-                <div class="product-img-wrapper">
-                    {% with first_gallery=item.helmet.images.first %}
-                        {% if item.helmet.image %}
-                            <img src="{{ item.helmet.image.url }}" alt="{{ item.helmet.name }}">
-                        {% elif first_gallery %}
-                            <img src="{{ first_gallery.image.url }}" alt="{{ item.helmet.name }}">
+                <div class="wishlist-img-wrap">
+                    <a href="{% url 'store:helmet_detail' h.slug %}" class="d-flex align-items-center justify-content-center w-100 h-100">
+                        {% with first_gallery=h.images.first %}
+                            {% if h.image %}
+                                <img src="{{ h.image.url }}?v={{ h.updated_at|date:'U' }}" alt="{{ h.name }}">
+                            {% elif first_gallery %}
+                                <img src="{{ first_gallery.image.url }}?v={{ h.updated_at|date:'U' }}" alt="{{ h.name }}">
+                            {% else %}
+                                <i class="fas fa-helmet-safety fa-4x text-muted"></i>
+                            {% endif %}
+                        {% endwith %}
+                    </a>
+
+                    <span class="wishlist-stock-badge {{ h.get_stock_status }}">
+                        {% if h.is_coming_soon %}
+                            <i class="fas fa-clock me-1"></i>Coming Soon
+                        {% elif h.stock == 0 %}
+                            <i class="fas fa-times-circle me-1"></i>Out of Stock
+                        {% elif h.stock < 5 %}
+                            <i class="fas fa-fire me-1"></i>Only {{ h.stock }} Left!
                         {% else %}
-                            <i class="fas fa-helmet-safety placeholder-icon"></i>
+                            <i class="fas fa-check-circle me-1"></i>In Stock
                         {% endif %}
-                    {% endwith %}
+                    </span>
                 </div>
-                <div class="product-body">
-                    <div class="product-brand">{{ item.helmet.brand.name }}</div>
-                    <h5 class="product-name">{{ item.helmet.name }}</h5>
-                    <div class="product-price mb-3">NRs {{ item.helmet.get_price }}</div>
 
-                    <div class="product-actions">
-                        {% if item.helmet.stock > 0 %}
-                            <button type="button" class="btn-card-cart js-add-to-cart" data-helmet-id="{{ item.helmet.id }}">
+                <div class="wishlist-body">
+                    <div class="wishlist-brand">{{ h.brand.name }}</div>
+                    <a href="{% url 'store:helmet_detail' h.slug %}" class="wishlist-name">{{ h.name }}</a>
+
+                    <div class="wishlist-price">
+                        NRs {{ h.get_price }}
+                        {% if h.discount_price %}
+                        <span class="old-price">NRs {{ h.price }}</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="wishlist-actions">
+                        {% if h.is_coming_soon %}
+                            <button type="button" class="btn-wishlist-cart" disabled style="opacity: 0.7; cursor: not-allowed;">
+                                <i class="fas fa-clock"></i> Coming Soon
+                            </button>
+                        {% elif h.stock > 0 %}
+                            <!-- Buy Now -->
+                            <form method="post" action="{% url 'store:buy_now' h.id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="quantity" value="1">
+                                <button type="submit" class="btn-wishlist-buy w-100">
+                                    <i class="fas fa-bolt"></i> Buy Now
+                                </button>
+                            </form>
+
+                            <!-- Add to Cart -->
+                            <button type="button"
+                                    class="btn-wishlist-cart js-add-to-cart"
+                                    data-helmet-id="{{ h.id }}"
+                                    title="Add to Cart">
                                 <i class="fas fa-shopping-cart"></i> Add to Cart
                             </button>
                         {% else %}
-                            <button type="button" class="btn-card-cart" disabled>
+                            <button type="button" class="btn-wishlist-cart" disabled style="opacity: 0.5; cursor: not-allowed;">
                                 <i class="fas fa-times-circle"></i> Out of Stock
                             </button>
                         {% endif %}
-                        <button type="button" class="btn-icon-action btn-icon-danger js-remove-wishlist" 
-                                data-helmet-id="{{ item.helmet.id }}" title="Remove from wishlist">
-                            <i class="fas fa-trash"></i>
-                        </button>
+
+                        <!-- Remove from wishlist -->
+                        <form method="post" action="{% url 'store:remove_from_wishlist' h.id %}">
+                            {% csrf_token %}
+                            <button type="submit"
+                                    class="btn-wishlist-remove"
+                                    title="Remove from wishlist"
+                                    aria-label="Remove {{ h.name }} from wishlist"
+                                    onclick="return confirm('Remove {{ h.name }} from your wishlist?');">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
                     </div>
                 </div>
+
             </div>
+        </div>
+        {% endwith %}
+        {% empty %}
+        <div class="col-12 text-center py-5">
+            <i class="far fa-heart fa-4x text-muted mb-3"></i>
+            <h4 class="fw-bold">Your wishlist is empty</h4>
+            <p class="text-muted mb-4">Save helmets you like and come back to them later.</p>
+            <a href="{% url 'store:helmet_list' %}" class="btn btn-hero">
+                <i class="fas fa-shopping-bag me-2"></i>Browse Helmets
+            </a>
         </div>
         {% endfor %}
     </div>
-    {% else %}
-    <div class="text-center py-5">
-        <i class="far fa-heart fa-5x text-muted mb-3"></i>
-        <h4>Your wishlist is empty</h4>
-        <p class="text-muted">Save your favorite helmets here for later.</p>
-        <a href="{% url 'store:helmet_list' %}" class="btn btn-hero mt-3">Browse Helmets</a>
-    </div>
-    {% endif %}
 </div>
 {% endblock %}

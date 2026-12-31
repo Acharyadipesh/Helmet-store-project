@@ -1,0 +1,181 @@
+{% extends 'staff/base_staff.html' %}
+
+{% block title %}Edit {{ helmet.name }} - AdminPanel{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+    <h2 class="fw-bold mb-0" style="color: var(--dark);">
+        <i class="fas fa-pen-to-square me-2" style="color: var(--primary);"></i>Edit Product
+    </h2>
+    <a href="{% url 'accounts:staff_dashboard' %}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-1"></i>Back to AdminPanel
+    </a>
+</div>
+
+<div class="admin-card">
+    <div class="row g-4">
+        <!-- Current Photo -->
+        <div class="col-md-4">
+            <div class="text-center p-3 rounded-4" style="background: #f8f9fa;">
+                {% with first_gallery=helmet.images.first %}
+                    {% if helmet.image %}
+                        <img src="{{ helmet.image.url }}?v={{ helmet.updated_at|date:'U' }}"
+                             alt="{{ helmet.name }}"
+                             class="img-fluid rounded-3"
+                             style="max-height: 240px; object-fit: contain;">
+                    {% elif first_gallery %}
+                        <img src="{{ first_gallery.image.url }}?v={{ helmet.updated_at|date:'U' }}"
+                             alt="{{ helmet.name }}"
+                             class="img-fluid rounded-3"
+                             style="max-height: 240px; object-fit: contain;">
+                    {% else %}
+                        <i class="fas fa-helmet-safety fa-5x text-muted"></i>
+                        <p class="text-muted mt-2 mb-0">No image</p>
+                    {% endif %}
+                {% endwith %}
+                <div class="mt-2 text-muted small">
+                    Last updated: {{ helmet.updated_at|date:"M d, Y H:i" }}
+                </div>
+                <a href="{% url 'store:helmet_detail' helmet.slug %}" target="_blank" class="btn btn-sm btn-outline-primary mt-2">
+                    <i class="fas fa-eye me-1"></i>View on Storefront
+                </a>
+            </div>
+        </div>
+
+        <!-- Edit Form -->
+        <div class="col-md-8">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Name *</label>
+                        <input type="text" name="name" class="form-control" value="{{ helmet.name }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Slug</label>
+                        <input type="text" name="slug" class="form-control" value="{{ helmet.slug }}">
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Description *</label>
+                        <textarea name="description" class="form-control" rows="3" required>{{ helmet.description }}</textarea>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Category *</label>
+                        <select name="category" class="form-select" required>
+                            {% for c in categories %}
+                            <option value="{{ c.id }}" {% if helmet.category_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Brand *</label>
+                        <select name="brand" class="form-select" required>
+                            {% for b in brands %}
+                            <option value="{{ b.id }}" {% if helmet.brand_id == b.id %}selected{% endif %}>{{ b.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Stock</label>
+                        <input type="number" name="stock" class="form-control" value="{{ helmet.stock }}" min="0">
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Retail Price (NRs) *</label>
+                        <input type="number" step="0.01" name="price" class="form-control" value="{{ helmet.price }}" required>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Discount Price</label>
+                        <input type="number" step="0.01" name="discount_price" class="form-control" value="{{ helmet.discount_price|default_if_none:'' }}">
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Helmet Type</label>
+                        <select name="helmet_type" class="form-select">
+                            {% for val, label in helmet_types %}
+                            <option value="{{ val }}" {% if helmet.helmet_type == val %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Size</label>
+                        <select name="size" class="form-select">
+                            {% for val, label in sizes %}
+                            <option value="{{ val }}" {% if helmet.size == val %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Color</label>
+                        <input type="text" name="color" class="form-control" value="{{ helmet.color }}">
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Material</label>
+                        <input type="text" name="material" class="form-control" value="{{ helmet.material }}">
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Certification</label>
+                        <select name="certification" class="form-select">
+                            {% for val, label in certifications %}
+                            <option value="{{ val }}" {% if helmet.certification == val %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Replace Photo (optional)</label>
+                        <input type="file" name="image" class="form-control" accept="image/*">
+                        <div class="form-text">Leave empty to keep the current photo.</div>
+                    </div>
+
+                    <div class="col-md-6 d-flex align-items-end gap-3 flex-wrap">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="is_available" id="is_available" {% if helmet.is_available %}checked{% endif %}>
+                            <label class="form-check-label" for="is_available">Available</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="is_featured" id="is_featured" {% if helmet.is_featured %}checked{% endif %}>
+                            <label class="form-check-label" for="is_featured">Featured</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="is_coming_soon" id="is_coming_soon" {% if helmet.is_coming_soon %}checked{% endif %}>
+                            <label class="form-check-label" for="is_coming_soon">Coming Soon</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="ventilation" id="ventilation" {% if helmet.ventilation %}checked{% endif %}>
+                            <label class="form-check-label" for="ventilation">Ventilation</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="bluetooth_ready" id="bluetooth_ready" {% if helmet.bluetooth_ready %}checked{% endif %}>
+                            <label class="form-check-label" for="bluetooth_ready">Bluetooth</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="sun_visor" id="sun_visor" {% if helmet.sun_visor %}checked{% endif %}>
+                            <label class="form-check-label" for="sun_visor">Sun Visor</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2 mt-4">
+                    <button type="submit" class="btn-admin-primary">
+                        <i class="fas fa-save me-1"></i>Save Changes
+                    </button>
+                    <a href="{% url 'accounts:staff_dashboard' %}" class="btn btn-outline-secondary">
+                        Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

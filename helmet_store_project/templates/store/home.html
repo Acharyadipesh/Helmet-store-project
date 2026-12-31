@@ -127,6 +127,34 @@
     .btn-icon-wishlist:hover { border-color: #dc3545; color: #dc3545; }
     .btn-icon-wishlist.active { background: #fee2e2; border-color: #dc3545; color: #dc3545; }
     .btn-icon-compare.active { background: #e0e7ff; border-color: var(--dark); color: var(--dark); }
+
+    /* ===== Buy Now + Cart icon additions ===== */
+    .product-actions form {
+        flex: 1;
+        display: flex;
+        margin: 0;
+        min-width: 0;
+    }
+    .btn-card-buy-now {
+        background: linear-gradient(135deg, #198754 0%, #146c43 100%);
+        padding: 10px 8px;
+        font-size: 0.8rem;
+        gap: 4px;
+        min-width: 0;
+    }
+    .btn-card-buy-now:hover {
+        box-shadow: 0 6px 16px rgba(25,135,84,0.35);
+        color: white;
+    }
+    .btn-icon-cart:hover { border-color: var(--primary); color: var(--primary); }
+
+    @media (max-width: 1199.98px) {
+        .product-actions { gap: 5px; }
+        .product-actions .btn-icon-action {
+            width: 34px; height: 34px; min-width: 34px; font-size: 0.85rem;
+        }
+        .btn-card-buy-now { padding: 8px 6px; font-size: 0.75rem; gap: 3px; }
+    }
 </style>
 {% endblock %}
 
@@ -204,10 +232,10 @@
                                 <div id="carousel-featured-{{ helmet.id }}" class="carousel slide" data-bs-ride="carousel" data-bs-interval="3500">
                                     <div class="carousel-inner">
                                         {% if helmet.image %}
-                                            <div class="carousel-item active"><img src="{{ helmet.image.url }}" alt="{{ helmet.name }}"></div>
+                                            <div class="carousel-item active"><img src="{{ helmet.image.url }}?v={{ helmet.updated_at|date:'U' }}" alt="{{ helmet.name }}"></div>
                                         {% endif %}
                                         {% for img in gallery_images %}
-                                            <div class="carousel-item {% if not helmet.image and forloop.first %}active{% endif %}"><img src="{{ img.image.url }}" alt="{{ helmet.name }}"></div>
+                                            <div class="carousel-item {% if not helmet.image and forloop.first %}active{% endif %}"><img src="{{ img.image.url }}?v={{ helmet.updated_at|date:'U' }}" alt="{{ helmet.name }}"></div>
                                         {% endfor %}
                                     </div>
                                     {% if gallery_images|length > 1 or helmet.image and gallery_images %}
@@ -244,8 +272,15 @@
                                     <i class="fas fa-clock"></i> Coming Soon
                                 </button>
                             {% elif helmet.stock > 0 %}
-                                <button type="button" class="btn-card-cart js-add-to-cart" data-helmet-id="{{ helmet.id }}">
-                                    <i class="fas fa-shopping-cart"></i> Add to Cart
+                                <form method="post" action="{% url 'store:buy_now' helmet.id %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="quantity" value="1">
+                                    <button type="submit" class="btn-card-cart btn-card-buy-now w-100">
+                                        <i class="fas fa-bolt"></i> Buy Now
+                                    </button>
+                                </form>
+                                <button type="button" class="btn-icon-action btn-icon-cart js-add-to-cart" data-helmet-id="{{ helmet.id }}" title="Add to Cart" aria-label="Add to Cart">
+                                    <i class="fas fa-shopping-cart"></i>
                                 </button>
                             {% else %}
                                 <button type="button" class="btn-card-cart" disabled>
@@ -333,10 +368,10 @@
                                 <div id="carousel-new-{{ helmet.id }}" class="carousel slide" data-bs-ride="carousel" data-bs-interval="3500">
                                     <div class="carousel-inner">
                                         {% if helmet.image %}
-                                            <div class="carousel-item active"><img src="{{ helmet.image.url }}" alt="{{ helmet.name }}"></div>
+                                            <div class="carousel-item active"><img src="{{ helmet.image.url }}?v={{ helmet.updated_at|date:'U' }}" alt="{{ helmet.name }}"></div>
                                         {% endif %}
                                         {% for img in gallery_images %}
-                                            <div class="carousel-item {% if not helmet.image and forloop.first %}active{% endif %}"><img src="{{ img.image.url }}" alt="{{ helmet.name }}"></div>
+                                            <div class="carousel-item {% if not helmet.image and forloop.first %}active{% endif %}"><img src="{{ img.image.url }}?v={{ helmet.updated_at|date:'U' }}" alt="{{ helmet.name }}"></div>
                                         {% endfor %}
                                     </div>
                                     {% if gallery_images|length > 1 or helmet.image and gallery_images %}
@@ -373,8 +408,15 @@
                                     <i class="fas fa-clock"></i> Coming Soon
                                 </button>
                             {% elif helmet.stock > 0 %}
-                                <button type="button" class="btn-card-cart js-add-to-cart" data-helmet-id="{{ helmet.id }}">
-                                    <i class="fas fa-shopping-cart"></i> Add to Cart
+                                <form method="post" action="{% url 'store:buy_now' helmet.id %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="quantity" value="1">
+                                    <button type="submit" class="btn-card-cart btn-card-buy-now w-100">
+                                        <i class="fas fa-bolt"></i> Buy Now
+                                    </button>
+                                </form>
+                                <button type="button" class="btn-icon-action btn-icon-cart js-add-to-cart" data-helmet-id="{{ helmet.id }}" title="Add to Cart" aria-label="Add to Cart">
+                                    <i class="fas fa-shopping-cart"></i>
                                 </button>
                             {% else %}
                                 <button type="button" class="btn-card-cart" disabled>
@@ -424,9 +466,9 @@
                         <a href="{% url 'store:helmet_detail' review.helmet.slug %}" class="d-flex align-items-center text-decoration-none">
                             {% with first_gallery_image=review.helmet.images.first %}
                                 {% if review.helmet.image %}
-                                    <img src="{{ review.helmet.image.url }}" style="width: 40px; height: 40px; object-fit: contain;" class="me-2">
+                                    <img src="{{ review.helmet.image.url }}?v={{ review.helmet.updated_at|date:'U' }}" style="width: 40px; height: 40px; object-fit: contain;" class="me-2">
                                 {% elif first_gallery_image %}
-                                    <img src="{{ first_gallery_image.image.url }}" style="width: 40px; height: 40px; object-fit: contain;" class="me-2">
+                                    <img src="{{ first_gallery_image.image.url }}?v={{ review.helmet.updated_at|date:'U' }}" style="width: 40px; height: 40px; object-fit: contain;" class="me-2">
                                 {% endif %}
                             {% endwith %}
                             <small class="fw-bold text-dark">{{ review.helmet.brand.name }} {{ review.helmet.name }}</small>

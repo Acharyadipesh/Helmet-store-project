@@ -182,7 +182,41 @@ def add_to_cart(request, helmet_id):
 
 
 @login_required
+@require_POST
+def buy_now(request, helmet_id):
+    """Store a one-off purchase in the session and go straight to checkout."""
+    helmet = get_object_or_404(Helmet, id=helmet_id)
+
+    if helmet.is_coming_soon or not helmet.is_available:
+        messages.error(request, f'"{helmet.name}" is not available yet.')
+        return redirect('store:helmet_detail', slug=helmet.slug)
+
+    try:
+        quantity = int(request.POST.get('quantity', 1) or 1)
+    except (TypeError, ValueError):
+        quantity = 1
+
+    if quantity < 1:
+        quantity = 1
+
+    if quantity > helmet.stock:
+        messages.error(
+            request,
+            f'Only {helmet.stock} unit(s) of "{helmet.name}" are available.'
+        )
+        return redirect('store:helmet_detail', slug=helmet.slug)
+
+    request.session['buy_now'] = {
+        'helmet_id': helmet.id,
+        'quantity': quantity,
+    }
+    return redirect('orders:checkout')
+
+
+@login_required
 def cart_detail(request):
+    # Opening the cart leaves Buy Now mode and returns to normal cart checkout
+    request.session.pop('buy_now', None)
     cart = get_cart(request)
     return render(request, 'store/cart.html', {'cart': cart})
 
