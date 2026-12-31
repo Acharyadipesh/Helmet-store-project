@@ -99,6 +99,81 @@
             box-shadow: 0 10px 24px rgba(255, 107, 53, 0.45);
             color: #fff;
         }
+
+        /* ===== Admin Toast Popups ===== */
+        .admin-toast-container {
+            position: fixed;
+            top: 76px;
+            right: 22px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 390px;
+            width: calc(100% - 44px);
+            pointer-events: none;
+        }
+
+        .admin-toast {
+            pointer-events: auto;
+            background: #fff;
+            color: var(--dark);
+            border-radius: 14px;
+            padding: 14px 16px;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.18);
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            border-left: 5px solid #198754;
+            animation: adminToastIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+            font-size: 0.88rem;
+            font-weight: 500;
+            line-height: 1.35;
+        }
+
+        .admin-toast.toast-error { border-left-color: #dc3545; }
+        .admin-toast.toast-info { border-left-color: #0d6efd; }
+        .admin-toast.toast-warning { border-left-color: #f59e0b; }
+
+        .admin-toast .toast-icon {
+            width: 30px;
+            height: 30px;
+            min-width: 30px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 0.85rem;
+            background: #198754;
+        }
+        .admin-toast.toast-error .toast-icon { background: #dc3545; }
+        .admin-toast.toast-info .toast-icon { background: #0d6efd; }
+        .admin-toast.toast-warning .toast-icon { background: #f59e0b; }
+
+        .admin-toast .toast-close {
+            background: transparent;
+            border: none;
+            color: #9ca3af;
+            font-size: 0.95rem;
+            cursor: pointer;
+            padding: 0 2px;
+            line-height: 1;
+        }
+        .admin-toast .toast-close:hover { color: #1a1a2e; }
+
+        .admin-toast.hide {
+            animation: adminToastOut 0.25s ease forwards;
+        }
+
+        @keyframes adminToastIn {
+            from { opacity: 0; transform: translateX(40px) scale(0.96); }
+            to { opacity: 1; transform: translateX(0) scale(1); }
+        }
+        @keyframes adminToastOut {
+            from { opacity: 1; transform: translateX(0); }
+            to { opacity: 0; transform: translateX(40px); }
+        }
     </style>
     {% block extra_css %}{% endblock %}
 </head>
@@ -119,6 +194,8 @@
         </div>
     </nav>
 
+    <div class="admin-toast-container" id="adminToastContainer"></div>
+
     <div class="admin-container">
         {% for message in messages %}
         <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show" role="alert">
@@ -131,5 +208,40 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        window.showAdminToast = function (message, type) {
+            type = type || 'success';
+            var container = document.getElementById('adminToastContainer');
+            if (!container) return;
+
+            var toast = document.createElement('div');
+            toast.className = 'admin-toast toast-' + type;
+
+            var icons = {
+                success: 'fa-check',
+                error: 'fa-times',
+                warning: 'fa-exclamation',
+                info: 'fa-info'
+            };
+
+            toast.innerHTML =
+                '<span class="toast-icon"><i class="fas ' + (icons[type] || 'fa-check') + '"></i></span>' +
+                '<div class="flex-grow-1">' + message + '</div>' +
+                '<button type="button" class="toast-close" aria-label="Close">&times;</button>';
+
+            function removeToast() {
+                toast.classList.add('hide');
+                setTimeout(function () {
+                    if (toast.parentNode) toast.parentNode.removeChild(toast);
+                }, 250);
+            }
+
+            toast.querySelector('.toast-close').addEventListener('click', removeToast);
+            container.appendChild(toast);
+
+            setTimeout(removeToast, 4200);
+        };
+    </script>
+    {% block extra_js %}{% endblock %}
 </body>
 </html>

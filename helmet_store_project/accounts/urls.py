@@ -16,4 +16,5 @@ urlpatterns = [
     path('staff/', views.staff_dashboard_view, name='staff_dashboard'),
     path('staff/products/add/', views.staff_product_create_view, name='staff_product_add'),
     path('staff/products/<int:helmet_id>/edit/', views.staff_product_edit_view, name='staff_product_edit'),
+    path('staff/orders/<str:order_id>/status/', views.staff_order_status_update_view, name='staff_order_status_update'),
 ]

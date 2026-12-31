@@ -39,6 +39,96 @@
         .breadcrumb-bar .crumb-item, .breadcrumb-bar .crumb-current { font-size: 0.8rem; }
     }
 
+    /* ===== Interactive Main Image Gallery ===== */
+    .main-img-box {
+        position: relative;
+        background: #f8f9fa;
+        min-height: 450px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        padding: 20px;
+    }
+    #mainHelmetImage {
+        max-height: 400px;
+        max-width: 100%;
+        object-fit: contain;
+        transition: transform 0.25s ease;
+    }
+    .gallery-nav {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        border: none;
+        background: rgba(26, 26, 46, 0.65);
+        color: #fff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+        cursor: pointer;
+        z-index: 5;
+        transition: all 0.2s;
+    }
+    .gallery-nav:hover {
+        background: var(--primary);
+        transform: translateY(-50%) scale(1.06);
+    }
+    .gallery-nav.prev { left: 14px; }
+    .gallery-nav.next { right: 14px; }
+
+    .gallery-counter {
+        position: absolute;
+        bottom: 14px;
+        right: 16px;
+        background: rgba(26, 26, 46, 0.72);
+        color: #fff;
+        font-size: 0.76rem;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 20px;
+        z-index: 5;
+    }
+
+    .gallery-thumbs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 14px;
+    }
+    .gallery-thumb-item {
+        width: 86px;
+        height: 86px;
+        border-radius: 14px;
+        background: #fff;
+        border: 2px solid #e5e7eb;
+        padding: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        overflow: hidden;
+        transition: all 0.2s ease;
+        flex-shrink: 0;
+    }
+    .gallery-thumb-item img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+    }
+    .gallery-thumb-item:hover {
+        border-color: var(--primary);
+        transform: translateY(-2px);
+    }
+    .gallery-thumb-item.active {
+        border-color: var(--primary);
+        box-shadow: 0 6px 16px rgba(255, 107, 53, 0.28);
+    }
+
     /* Related Product Card */
     .related-card {
         background: #fff; border-radius: 16px; overflow: hidden;
@@ -99,28 +189,52 @@
     </nav>
 
     <div class="row g-5">
-        <!-- Product Images -->
+        <!-- Product Images Gallery -->
         <div class="col-lg-6">
             <div class="card border-0 rounded-4 overflow-hidden shadow-sm">
-                <div class="bg-light d-flex align-items-center justify-content-center" style="min-height: 450px;">
+                <div class="main-img-box">
                     {% with first_gallery=helmet.images.first %}
                         {% if helmet.image %}
-                            <img src="{{ helmet.image.url }}?v={{ helmet.updated_at|date:'U' }}" alt="{{ helmet.name }}" class="img-fluid" style="max-height: 400px; object-fit: contain;">
+                            <img id="mainHelmetImage"
+                                 src="{{ helmet.image.url }}?v={{ helmet.updated_at|date:'U' }}"
+                                 alt="{{ helmet.name }}">
                         {% elif first_gallery %}
-                            <img src="{{ first_gallery.image.url }}?v={{ helmet.updated_at|date:'U' }}" alt="{{ helmet.name }}" class="img-fluid" style="max-height: 400px; object-fit: contain;">
+                            <img id="mainHelmetImage"
+                                 src="{{ first_gallery.image.url }}?v={{ helmet.updated_at|date:'U' }}"
+                                 alt="{{ helmet.name }}">
                         {% else %}
                             <i class="fas fa-helmet-safety fa-6x text-muted"></i>
                         {% endif %}
                     {% endwith %}
+
+                    {% if helmet.image or helmet.images.exists %}
+                    <button type="button" class="gallery-nav prev" id="galleryPrev" aria-label="Previous image">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <button type="button" class="gallery-nav next" id="galleryNext" aria-label="Next image">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                    <span class="gallery-counter" id="galleryCounter">1 / 1</span>
+                    {% endif %}
                 </div>
             </div>
-            {% if helmet.images.exists %}
-            <div class="row g-2 mt-3">
+
+            <!-- Thumbnails -->
+            {% if helmet.image or helmet.images.exists %}
+            <div class="gallery-thumbs" id="galleryThumbs">
+                {% if helmet.image %}
+                <div class="gallery-thumb-item active"
+                     data-img-src="{{ helmet.image.url }}?v={{ helmet.updated_at|date:'U' }}"
+                     title="{{ helmet.name }} main photo">
+                    <img src="{{ helmet.image.url }}?v={{ helmet.updated_at|date:'U' }}" alt="{{ helmet.name }}">
+                </div>
+                {% endif %}
+
                 {% for img in helmet.images.all %}
-                <div class="col-3">
-                    <div class="card border-0 rounded-3 overflow-hidden">
-                        <img src="{{ img.image.url }}?v={{ helmet.updated_at|date:'U' }}" class="img-fluid" style="height: 80px; object-fit: cover;">
-                    </div>
+                <div class="gallery-thumb-item {% if not helmet.image and forloop.first %}active{% endif %}"
+                     data-img-src="{{ img.image.url }}?v={{ helmet.updated_at|date:'U' }}"
+                     title="{{ helmet.name }} photo {{ forloop.counter }}">
+                    <img src="{{ img.image.url }}?v={{ helmet.updated_at|date:'U' }}" alt="{{ helmet.name }}">
                 </div>
                 {% endfor %}
             </div>
@@ -215,7 +329,7 @@
                 {% endif %}
             </div>
 
-            <!-- Urgency banner for limited stock -->
+            <!-- Urgency banner -->
             {% if helmet.stock > 0 and helmet.stock < 5 and not helmet.is_coming_soon %}
             <div class="alert alert-warning rounded-4 mb-4 d-flex align-items-center" style="background: #fff7ed; border: 1.5px solid #f59e0b; color: #b45309;">
                 <i class="fas fa-fire fa-2x me-3" style="color: #ea580c;"></i>
@@ -284,7 +398,7 @@
                 <div class="card-body p-4">
                     <h3 class="fw-bold mb-4">Customer Reviews</h3>
 
-                    <!-- ========== RATING BREAKDOWN ========== -->
+                    <!-- Rating Breakdown -->
                     {% if total_reviews %}
                     <div class="row align-items-center mb-4 p-3 rounded-4" style="background: #f8f9fa;">
                         <div class="col-md-4 text-center border-end">
@@ -414,4 +528,55 @@
     </div>
     {% endif %}
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var mainImg = document.getElementById('mainHelmetImage');
+    var thumbs = Array.prototype.slice.call(document.querySelectorAll('.gallery-thumb-item'));
+    var prevBtn = document.getElementById('galleryPrev');
+    var nextBtn = document.getElementById('galleryNext');
+    var counter = document.getElementById('galleryCounter');
+
+    if (!mainImg || !thumbs.length) return;
+
+    var currentIndex = thumbs.findIndex(function (t) { return t.classList.contains('active'); });
+    if (currentIndex < 0) currentIndex = 0;
+
+    function updateCounter() {
+        if (counter) counter.textContent = (currentIndex + 1) + ' / ' + thumbs.length;
+    }
+
+    function setImage(index) {
+        if (index < 0) index = thumbs.length - 1;
+        if (index >= thumbs.length) index = 0;
+
+        currentIndex = index;
+        var thumb = thumbs[currentIndex];
+        var src = thumb.getAttribute('data-img-src');
+        if (src) mainImg.src = src;
+
+        thumbs.forEach(function (t, i) {
+            t.classList.toggle('active', i === currentIndex);
+        });
+        updateCounter();
+    }
+
+    thumbs.forEach(function (t, i) {
+        t.addEventListener('click', function () { setImage(i); });
+    });
+
+    if (prevBtn) prevBtn.addEventListener('click', function () { setImage(currentIndex - 1); });
+    if (nextBtn) nextBtn.addEventListener('click', function () { setImage(currentIndex + 1); });
+
+    // Keyboard left/right support
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowLeft') setImage(currentIndex - 1);
+        if (e.key === 'ArrowRight') setImage(currentIndex + 1);
+    });
+
+    updateCounter();
+});
+</script>
 {% endblock %}

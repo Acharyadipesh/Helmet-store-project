@@ -2,6 +2,57 @@
 
 {% block title %}Edit {{ helmet.name }} - AdminPanel{% endblock %}
 
+{% block extra_css %}
+<style>
+    .gallery-thumb-wrap {
+        width: 130px;
+        background: #f8f9fa;
+        border: 1.5px solid #e5e7eb;
+        border-radius: 14px;
+        padding: 8px;
+        text-align: center;
+        transition: all 0.2s;
+    }
+    .gallery-thumb-wrap:hover {
+        border-color: var(--primary);
+        box-shadow: 0 6px 16px rgba(255, 107, 53, 0.18);
+    }
+    .gallery-thumb-wrap img {
+        width: 100%;
+        height: 88px;
+        object-fit: contain;
+        background: #fff;
+        border-radius: 8px;
+        padding: 4px;
+        display: block;
+        margin-bottom: 6px;
+    }
+    .gallery-thumb-delete {
+        font-size: 0.75rem;
+        color: #dc3545;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+    .main-photo-box {
+        background: #f8f9fa;
+        border-radius: 16px;
+        padding: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 230px;
+    }
+    .main-photo-box img {
+        max-height: 220px;
+        max-width: 100%;
+        object-fit: contain;
+        border-radius: 10px;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
     <h2 class="fw-bold mb-0" style="color: var(--dark);">
@@ -14,43 +65,41 @@
 
 <div class="admin-card">
     <div class="row g-4">
-        <!-- Current Photo -->
+
+        <!-- Current Main Photo -->
         <div class="col-md-4">
-            <div class="text-center p-3 rounded-4" style="background: #f8f9fa;">
-                {% with first_gallery=helmet.images.first %}
-                    {% if helmet.image %}
-                        <img src="{{ helmet.image.url }}?v={{ helmet.updated_at|date:'U' }}"
-                             alt="{{ helmet.name }}"
-                             class="img-fluid rounded-3"
-                             style="max-height: 240px; object-fit: contain;">
-                    {% elif first_gallery %}
-                        <img src="{{ first_gallery.image.url }}?v={{ helmet.updated_at|date:'U' }}"
-                             alt="{{ helmet.name }}"
-                             class="img-fluid rounded-3"
-                             style="max-height: 240px; object-fit: contain;">
-                    {% else %}
-                        <i class="fas fa-helmet-safety fa-5x text-muted"></i>
-                        <p class="text-muted mt-2 mb-0">No image</p>
+            <div class="text-center">
+                <div class="main-photo-box">
+                    <img id="mainPhotoPreview"
+                         src="{% if helmet.image %}{{ helmet.image.url }}?v={{ helmet.updated_at|date:'U' }}{% elif helmet.images.first %}{{ helmet.images.first.image.url }}?v={{ helmet.updated_at|date:'U' }}{% endif %}"
+                         alt="{{ helmet.name }}"
+                         style="{% if not helmet.image and not helmet.images.first %}display:none;{% endif %}">
+                    {% if not helmet.image and not helmet.images.first %}
+                    <i class="fas fa-helmet-safety fa-5x text-muted"></i>
                     {% endif %}
-                {% endwith %}
-                <div class="mt-2 text-muted small">
+                </div>
+                <div class="mt-2 text-muted small" id="lastUpdatedText">
                     Last updated: {{ helmet.updated_at|date:"M d, Y H:i" }}
                 </div>
-                <a href="{% url 'store:helmet_detail' helmet.slug %}" target="_blank" class="btn btn-sm btn-outline-primary mt-2">
+                <a id="viewOnStorefrontLink" href="{% url 'store:helmet_detail' helmet.slug %}" target="_blank"
+                   class="btn btn-sm btn-outline-primary mt-2">
                     <i class="fas fa-eye me-1"></i>View on Storefront
                 </a>
+                <div class="mt-2 small text-muted" id="galleryCountText">
+                    {{ helmet.images.count }} gallery photo{{ helmet.images.count|pluralize }}
+                </div>
             </div>
         </div>
 
         <!-- Edit Form -->
         <div class="col-md-8">
-            <form method="post" enctype="multipart/form-data">
+            <form method="post" id="editProductForm" enctype="multipart/form-data">
                 {% csrf_token %}
 
                 <div class="row g-3">
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Name *</label>
-                        <input type="text" name="name" class="form-control" value="{{ helmet.name }}" required>
+                        <input type="text" name="name" id="fieldName" class="form-control" value="{{ helmet.name }}" required>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Slug</label>
@@ -133,9 +182,9 @@
                     </div>
 
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold">Replace Photo (optional)</label>
-                        <input type="file" name="image" class="form-control" accept="image/*">
-                        <div class="form-text">Leave empty to keep the current photo.</div>
+                        <label class="form-label fw-semibold">Replace Main Photo (optional)</label>
+                        <input type="file" name="image" id="mainImageInput" class="form-control" accept="image/*">
+                        <div class="form-text">Leave empty to keep the current main photo.</div>
                     </div>
 
                     <div class="col-md-6 d-flex align-items-end gap-3 flex-wrap">
@@ -164,10 +213,53 @@
                             <label class="form-check-label" for="sun_visor">Sun Visor</label>
                         </div>
                     </div>
+
+                    <div class="col-12">
+                        <hr class="my-2">
+                    </div>
+
+                    <!-- Current Gallery Photos -->
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">
+                            Current Gallery Photos (<span id="galleryCountBadge">{{ helmet.images.count }}</span>)
+                        </label>
+                        {% if helmet.images.exists %}
+                        <div class="d-flex flex-wrap gap-3 mt-2" id="currentGalleryWrap">
+                            {% for gimg in helmet.images.all %}
+                            <div class="gallery-thumb-wrap" id="gallery-item-{{ gimg.id }}">
+                                <img src="{{ gimg.image.url }}?v={{ helmet.updated_at|date:'U' }}"
+                                     alt="{{ helmet.name }} gallery {{ forloop.counter }}">
+                                <div class="form-check d-flex justify-content-center align-items-center gap-1 mb-0">
+                                    <input class="form-check-input m-0" type="checkbox"
+                                           name="delete_gallery_ids" value="{{ gimg.id }}"
+                                           id="delg_{{ gimg.id }}">
+                                    <label class="gallery-thumb-delete" for="delg_{{ gimg.id }}">
+                                        <i class="fas fa-trash"></i> Delete
+                                    </label>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <div class="form-text mt-2">
+                            Tick <strong>Delete</strong> on any photo and click <strong>Save Changes</strong> to remove it.
+                        </div>
+                        {% else %}
+                        <div class="text-muted small mt-1" id="noGalleryMsg">No gallery photos yet. Add some below.</div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Add New Gallery Photos -->
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Add More Gallery Photos</label>
+                        <input type="file" name="gallery_images" class="form-control" accept="image/*" multiple>
+                        <div class="form-text">
+                            You can select multiple images at once. They will appear as thumbnails below the main picture on the product page.
+                        </div>
+                    </div>
                 </div>
 
                 <div class="d-flex gap-2 mt-4">
-                    <button type="submit" class="btn-admin-primary">
+                    <button type="submit" id="saveProductBtn" class="btn-admin-primary">
                         <i class="fas fa-save me-1"></i>Save Changes
                     </button>
                     <a href="{% url 'accounts:staff_dashboard' %}" class="btn btn-outline-secondary">
@@ -178,4 +270,85 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var form = document.getElementById('editProductForm');
+    if (!form) return;
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var btn = document.getElementById('saveProductBtn');
+        var originalHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Saving...';
+
+        fetch(window.location.href, {
+            method: 'POST',
+            body: new FormData(form),
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+
+            if (data.success) {
+                showAdminToast(data.message, 'success');
+
+                if (data.helmet) {
+                    var h = data.helmet;
+
+                    // Update main photo preview
+                    var preview = document.getElementById('mainPhotoPreview');
+                    if (preview && h.main_image_url) {
+                        preview.src = h.main_image_url;
+                        preview.style.display = '';
+                    }
+
+                    // Update timestamp
+                    var ts = document.getElementById('lastUpdatedText');
+                    if (ts) ts.textContent = 'Last updated: ' + h.updated_at_display;
+
+                    // Update storefront link if slug changed
+                    var viewLink = document.getElementById('viewOnStorefrontLink');
+                    if (viewLink) viewLink.href = h.view_url;
+
+                    // Update gallery count text
+                    var gc = document.getElementById('galleryCountText');
+                    if (gc) gc.textContent = h.gallery_count + (h.gallery_count === 1 ? ' gallery photo' : ' gallery photos');
+                    var gb = document.getElementById('galleryCountBadge');
+                    if (gb) gb.textContent = h.gallery_count;
+
+                    // Remove deleted gallery items from DOM
+                    document.querySelectorAll('#currentGalleryWrap .gallery-thumb-wrap').forEach(function (wrap) {
+                        var cb = wrap.querySelector('input[name="delete_gallery_ids"]');
+                        if (cb && cb.checked) {
+                            wrap.remove();
+                        } else if (cb) {
+                            cb.checked = false;
+                        }
+                    });
+
+                    // Reset file inputs so new uploads don't duplicate on next save
+                    var mainInput = document.getElementById('mainImageInput');
+                    if (mainInput) mainInput.value = '';
+                    form.querySelectorAll('input[name="gallery_images"]').forEach(function (inp) {
+                        inp.value = '';
+                    });
+                }
+            } else {
+                showAdminToast(data.message || 'Could not save product.', 'error');
+            }
+        })
+        .catch(function () {
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+            showAdminToast('Network error while saving product.', 'error');
+        });
+    });
+});
+</script>
 {% endblock %}
